@@ -51,30 +51,52 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
   }, [product]);
 
   const handleImageUpload = async (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      try {
-        setUploadingImage(true);
-        const uploadResponse = await apiService.uploadFile(file);
-        setCustomization(prev => ({
-          ...prev,
-          uploadedImage: uploadResponse.url
-        }));
-        toast({
-          title: "Image uploaded successfully!",
-          description: "Your pet's photo has been uploaded.",
-        });
-      } catch (error) {
-        console.error('Upload error:', error);
-        toast({
-          title: "Upload failed",
-          description: "Failed to upload image. Please try again.",
-          variant: "destructive"
-        });
-      } finally {
-        setUploadingImage(false);
-      }
+    const files = Array.from(event.target.files);
+    if (files.length === 0) return;
+
+    // Check if adding these files would exceed the quantity limit
+    if (customization.uploadedImages.length + files.length > quantity) {
+      toast({
+        title: "Too many images",
+        description: `You can only upload ${quantity} image(s) for this quantity.`,
+        variant: "destructive"
+      });
+      return;
     }
+
+    try {
+      setUploadingImage(true);
+      const uploadPromises = files.map(file => apiService.uploadFile(file));
+      const uploadResponses = await Promise.all(uploadPromises);
+      
+      const newImages = uploadResponses.map(response => response.url);
+      
+      setCustomization(prev => ({
+        ...prev,
+        uploadedImages: [...prev.uploadedImages, ...newImages]
+      }));
+      
+      toast({
+        title: "Images uploaded successfully!",
+        description: `${files.length} image(s) uploaded.`,
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload images. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const removeImage = (indexToRemove) => {
+    setCustomization(prev => ({
+      ...prev,
+      uploadedImages: prev.uploadedImages.filter((_, index) => index !== indexToRemove)
+    }));
   };
 
   const handleAddToCart = () => {
