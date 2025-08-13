@@ -15,6 +15,7 @@ const FilterSidebar = ({
   className = "" 
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
+  const { categories, loading: categoriesLoading } = useCategories();
 
   const handleFilterChange = (key, value) => {
     const newFilters = { ...localFilters, [key]: value };
