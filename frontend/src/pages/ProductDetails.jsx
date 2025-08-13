@@ -109,12 +109,24 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
       return;
     }
 
+    // Validate that user has uploaded required number of images
+    if (customization.uploadedImages.length !== quantity) {
+      toast({
+        title: "Upload required pet photos",
+        description: `Please upload exactly ${quantity} pet photo(s) before adding to cart.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
     const cartItem = {
       ...transformedProduct,
       customization: {
         size: selectedSize,
         color: selectedColor,
-        ...customization
+        text: customization.text || null,
+        font: customization.font || null,
+        uploadedImages: customization.uploadedImages
       }
     };
 
