@@ -469,7 +469,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                 <CardContent className="p-6">
                   <h3 className="text-lg font-semibold mb-4">Product Description</h3>
                   <p className="text-gray-600 leading-relaxed">
-                    {product.description} This high-quality garment is perfect for pet lovers who want to 
+                    {transformedProduct.description} This high-quality garment is perfect for pet lovers who want to 
                     showcase their furry friends in style. Made with premium materials and attention to detail, 
                     each piece is designed to be both comfortable and durable. The custom engraving options 
                     allow you to create a truly personalized item that celebrates your unique bond with your pet.
