@@ -107,12 +107,46 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
     });
   };
 
-  if (!product) {
+  // Transform product data to match expected format
+  const transformedProduct = product ? {
+    ...product,
+    id: product.product_id,
+    originalPrice: product.original_price,
+    inStock: product.in_stock
+  } : null;
+
+  if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[rgb(255,113,48)] mx-auto mb-4"></div>
+          <Loader2 className="w-12 h-12 animate-spin text-[rgb(255,113,48)] mx-auto mb-4" />
           <p>Loading product details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-400 text-6xl mb-4">⚠️</div>
+          <h3 className="text-xl font-semibold text-gray-600 mb-2">Error loading product</h3>
+          <p className="text-gray-500 mb-4">{error}</p>
+          <Button onClick={() => navigate(-1)}>Go Back</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!transformedProduct) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-gray-400 text-6xl mb-4">📦</div>
+          <h3 className="text-xl font-semibold text-gray-600 mb-2">Product not found</h3>
+          <p className="text-gray-500 mb-4">The product you're looking for doesn't exist.</p>
+          <Button onClick={() => navigate('/')}>Go Home</Button>
         </div>
       </div>
     );
