@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Star, ShoppingCart } from 'lucide-react';
+import { Star, ShoppingCart, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { wishlistManager } from '../data/wishlist';
+import { useToast } from '../hooks/use-toast';
+import CustomizationModal from './CustomizationModal';
 
 const ProductCard = ({ product, onAddToCart }) => {
   const navigate = useNavigate();
