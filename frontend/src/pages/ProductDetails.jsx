@@ -253,7 +253,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                   Size
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {product.sizes.map((size) => (
+                  {transformedProduct.sizes.map((size) => (
                     <Button
                       key={size}
                       variant={selectedSize === size ? "default" : "outline"}
