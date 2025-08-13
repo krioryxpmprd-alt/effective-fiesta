@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { cartManager } from '../data/mock';
+import { wishlistManager } from '../data/wishlist';
 
 const Header = ({ onSearch, cartItemCount, setCartItemCount }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
