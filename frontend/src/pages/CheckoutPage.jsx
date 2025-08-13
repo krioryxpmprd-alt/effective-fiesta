@@ -11,11 +11,13 @@ import {
   Lock, 
   ArrowLeft,
   Check,
-  ShoppingBag
+  ShoppingBag,
+  Loader2
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cartManager } from '../data/mock';
 import { useToast } from '../hooks/use-toast';
+import { processCheckout, transformCartToOrderData } from '../utils/paymentHelpers';
 
 const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
   const [cartItems, setCartItems] = useState([]);
