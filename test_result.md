@@ -261,14 +261,81 @@ metadata:
   version: "1.0"
   test_sequence: 1
 
+  - task: "Wishlist Functionality"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/WishlistPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "New wishlist functionality implemented with heart icons on product cards, wishlist counter in header, /wishlist page, localStorage persistence, and wishlist management features"
+
+  - task: "Mandatory Photo Upload System"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/ProductDetails.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Photo upload is now mandatory for all products. System validates that users upload exactly the number of photos matching their quantity selection. Text and font customizations are now optional."
+
+  - task: "Customization Modal"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/CustomizationModal.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "New customization modal opens when clicking 'Customize' button from homepage product cards. Modal includes all customization options with validation for mandatory photo uploads."
+
+  - task: "Updated Product Cards with Wishlist"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/ProductCard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Product cards now have heart icons for wishlist functionality and 'Customize' button opens modal instead of direct add to cart"
+
+  - task: "Cart Integration with Multiple Images"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/CartPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Cart now displays multiple uploaded pet images correctly and preserves all customizations including photos, text, and font selections"
+
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Wishlist Functionality"
+    - "Mandatory Photo Upload System"
+    - "Customization Modal"
+    - "Updated Product Cards with Wishlist"
+    - "Cart Integration with Multiple Images"
   stuck_tasks: []
   test_all: false
-  test_priority: "completed"
+  test_priority: "high_first"
 
 agent_communication:
   - agent: "testing"
     message: "Starting comprehensive e-commerce application testing. Will test all major features including homepage, product details, cart, checkout, and Stripe payment integration. Testing will be done using Playwright automation to verify UI functionality and API integration."
   - agent: "testing"
     message: "COMPREHENSIVE TESTING COMPLETED. All major features are working correctly. Homepage displays 12 products, search and filtering work, product customization works with text input and options, cart management works with 4 items added successfully, customizations are displayed properly in cart, promo code functionality is available, checkout form validation works, API endpoints return correct data (12 products, 6 categories), and responsive design works on mobile. Minor issue: Cart persistence may have occasional issues but core functionality is solid. Application is ready for production use."
+  - agent: "main"
+    message: "NEW FEATURES IMPLEMENTED: Added wishlist functionality with heart icons and counter, mandatory photo upload system, customization modal that opens from homepage, updated product cards, and enhanced cart integration with multiple image display. All features need comprehensive testing."
