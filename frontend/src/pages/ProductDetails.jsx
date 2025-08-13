@@ -333,13 +333,85 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                   <h3 className="text-lg font-semibold mb-4">Customize Your Product</h3>
                   
                   <div className="space-y-4">
-                    {/* Custom Text */}
+                    {/* Image Upload */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Upload Pet Photos * (Required: {quantity} photo{quantity > 1 ? 's' : ''})
+                      </label>
+                      
+                      {/* Display uploaded images */}
+                      {customization.uploadedImages.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2 mb-4">
+                          {customization.uploadedImages.map((image, index) => (
+                            <div key={index} className="relative">
+                              <img 
+                                src={image} 
+                                alt={`Pet ${index + 1}`} 
+                                className="w-full h-20 object-cover rounded-lg"
+                              />
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                className="absolute -top-2 -right-2 w-6 h-6 rounded-full p-0"
+                                onClick={() => removeImage(index)}
+                              >
+                                <X className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                        {uploadingImage ? (
+                          <div className="space-y-2">
+                            <Loader2 className="mx-auto h-12 w-12 text-[rgb(255,113,48)] animate-spin" />
+                            <p className="text-sm text-gray-600">Uploading...</p>
+                          </div>
+                        ) : (
+                          <div>
+                            <Upload className="mx-auto h-12 w-12 text-gray-400 mb-2" />
+                            <p className="text-sm text-gray-600 mb-2">
+                              {customization.uploadedImages.length < quantity 
+                                ? `Upload ${quantity - customization.uploadedImages.length} more pet photo${quantity - customization.uploadedImages.length > 1 ? 's' : ''}` 
+                                : `All ${quantity} photos uploaded!`
+                              }
+                            </p>
+                            {customization.uploadedImages.length < quantity && (
+                              <>
+                                <Input
+                                  type="file"
+                                  accept="image/*"
+                                  multiple={quantity - customization.uploadedImages.length > 1}
+                                  onChange={handleImageUpload}
+                                  className="hidden"
+                                  id="image-upload"
+                                />
+                                <label htmlFor="image-upload">
+                                  <Button variant="outline" size="sm" className="cursor-pointer">
+                                    Choose Files
+                                  </Button>
+                                </label>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      
+                      {customization.uploadedImages.length !== quantity && (
+                        <p className="text-red-500 text-sm mt-2">
+                          Please upload exactly {quantity} pet photo{quantity > 1 ? 's' : ''} to proceed
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Custom Text - Now Optional */}
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Custom Text (Optional)
                       </label>
                       <Textarea
-                        placeholder="Enter your pet's name or custom message..."
+                        placeholder="Enter your pet's name or custom message (optional)..."
                         value={customization.text}
                         onChange={(e) => setCustomization(prev => ({
                           ...prev,
@@ -350,10 +422,10 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                       />
                     </div>
 
-                    {/* Font Selection */}
+                    {/* Font Selection - Now Optional */}
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Font Style
+                        Font Style (Optional)
                       </label>
                       <Select 
                         value={customization.font} 
@@ -373,58 +445,6 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                           ))}
                         </SelectContent>
                       </Select>
-                    </div>
-
-                    {/* Image Upload */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Upload Pet Photo (Optional)
-                      </label>
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                        {uploadingImage ? (
-                          <div className="space-y-2">
-                            <Loader2 className="mx-auto h-12 w-12 text-[rgb(255,113,48)] animate-spin" />
-                            <p className="text-sm text-gray-600">Uploading...</p>
-                          </div>
-                        ) : customization.uploadedImage ? (
-                          <div className="space-y-2">
-                            <img 
-                              src={customization.uploadedImage} 
-                              alt="Uploaded" 
-                              className="mx-auto h-20 w-20 object-cover rounded-lg"
-                            />
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setCustomization(prev => ({
-                                ...prev,
-                                uploadedImage: null
-                              }))}
-                            >
-                              Remove Image
-                            </Button>
-                          </div>
-                        ) : (
-                          <div>
-                            <Upload className="mx-auto h-12 w-12 text-gray-400 mb-2" />
-                            <p className="text-sm text-gray-600 mb-2">
-                              Click to upload your pet's photo
-                            </p>
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleImageUpload}
-                              className="hidden"
-                              id="image-upload"
-                            />
-                            <label htmlFor="image-upload">
-                              <Button variant="outline" size="sm" className="cursor-pointer">
-                                Choose File
-                              </Button>
-                            </label>
-                          </div>
-                        )}
-                      </div>
                     </div>
                   </div>
                 </CardContent>
