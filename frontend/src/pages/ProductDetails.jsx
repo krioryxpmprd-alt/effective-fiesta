@@ -203,7 +203,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
           <div className="space-y-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                {product.name}
+                {transformedProduct.name}
               </h1>
               
               <div className="flex items-center space-x-4 mb-4">
@@ -212,36 +212,36 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                     <Star
                       key={i}
                       className={`w-5 h-5 ${
-                        i < Math.floor(product.rating)
+                        i < Math.floor(transformedProduct.rating)
                           ? 'text-yellow-500 fill-current'
                           : 'text-gray-300'
                       }`}
                     />
                   ))}
                   <span className="ml-2 text-sm text-gray-600">
-                    {product.rating} ({product.reviews} reviews)
+                    {transformedProduct.rating} ({transformedProduct.reviews} reviews)
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center space-x-4 mb-6">
                 <span className="text-3xl font-bold text-[rgb(255,113,48)]">
-                  ${product.price}
+                  ${transformedProduct.price}
                 </span>
-                {product.originalPrice && (
+                {transformedProduct.originalPrice && (
                   <span className="text-xl text-gray-500 line-through">
-                    ${product.originalPrice}
+                    ${transformedProduct.originalPrice}
                   </span>
                 )}
-                {product.originalPrice && (
+                {transformedProduct.originalPrice && (
                   <Badge className="bg-red-500 hover:bg-red-600">
-                    Save ${(product.originalPrice - product.price).toFixed(2)}
+                    Save ${(transformedProduct.originalPrice - transformedProduct.price).toFixed(2)}
                   </Badge>
                 )}
               </div>
 
               <p className="text-gray-600 mb-6">
-                {product.description}
+                {transformedProduct.description}
               </p>
             </div>
 
