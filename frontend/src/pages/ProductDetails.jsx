@@ -170,15 +170,15 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
           <div className="space-y-4">
             <div className="aspect-square bg-white rounded-lg overflow-hidden shadow-lg">
               <img
-                src={product.images[selectedImage]}
-                alt={product.name}
+                src={transformedProduct.images[selectedImage]}
+                alt={transformedProduct.name}
                 className="w-full h-full object-cover"
               />
             </div>
             
-            {product.images.length > 1 && (
+            {transformedProduct.images.length > 1 && (
               <div className="flex space-x-2 overflow-x-auto">
-                {product.images.map((image, index) => (
+                {transformedProduct.images.map((image, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
@@ -190,7 +190,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                   >
                     <img
                       src={image}
-                      alt={`${product.name} ${index + 1}`}
+                      alt={`${transformedProduct.name} ${index + 1}`}
                       className="w-full h-full object-cover"
                     />
                   </button>
