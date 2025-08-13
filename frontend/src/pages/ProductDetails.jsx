@@ -276,7 +276,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                   Color
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {product.colors.map((color) => (
+                  {transformedProduct.colors.map((color) => (
                     <Button
                       key={color}
                       variant={selectedColor === color ? "default" : "outline"}
