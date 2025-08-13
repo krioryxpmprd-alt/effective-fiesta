@@ -88,22 +88,39 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
       return;
     }
 
-    // Simulate payment processing
-    toast({
-      title: "Processing payment...",
-      description: "Please wait while we process your order.",
-    });
+    setIsProcessing(true);
 
-    // Simulate API call delay
-    setTimeout(() => {
-      cartManager.clearCart();
-      setCartItemCount(0);
-      setOrderPlaced(true);
+    try {
+      // Calculate final pricing
+      const subtotal = cartManager.getTotal();
+      const shipping = subtotal > 50 ? 0 : 9.99;
+      const tax = subtotal * 0.08;
+      const total = subtotal + shipping + tax;
+
+      const pricing = {
+        subtotal,
+        shipping,
+        tax,
+        discount: 0,
+        total
+      };
+
+      // Transform cart and form data to API format
+      const orderData = transformCartToOrderData(cartItems, formData, pricing);
+
+      // Process checkout with Stripe
+      await processCheckout(orderData);
+
+    } catch (error) {
+      console.error('Checkout error:', error);
       toast({
-        title: "Order placed successfully!",
-        description: "You will receive a confirmation email shortly.",
+        title: "Checkout failed",
+        description: error.message || "Please try again.",
+        variant: "destructive"
       });
-    }, 2000);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const subtotal = cartManager.getTotal();
