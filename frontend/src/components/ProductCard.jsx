@@ -10,6 +10,9 @@ import CustomizationModal from './CustomizationModal';
 
 const ProductCard = ({ product, onAddToCart }) => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isCustomizationOpen, setIsCustomizationOpen] = useState(false);
+  const [isInWishlist, setIsInWishlist] = useState(wishlistManager.isInWishlist(product.id));
 
   const handleViewDetails = () => {
     navigate(`/product/${product.id}`);
@@ -17,7 +20,35 @@ const ProductCard = ({ product, onAddToCart }) => {
 
   const handleAddToCart = (e) => {
     e.stopPropagation();
-    onAddToCart(product);
+    // Open customization modal instead of directly adding to cart
+    setIsCustomizationOpen(true);
+  };
+
+  const handleCustomizationAddToCart = (customizedProduct, quantity) => {
+    // Add the customized product to cart
+    for (let i = 0; i < quantity; i++) {
+      onAddToCart(customizedProduct);
+    }
+  };
+
+  const handleWishlistToggle = (e) => {
+    e.stopPropagation();
+    
+    if (isInWishlist) {
+      wishlistManager.removeItem(product.id);
+      setIsInWishlist(false);
+      toast({
+        title: "Removed from wishlist",
+        description: `${product.name} has been removed from your wishlist.`,
+      });
+    } else {
+      wishlistManager.addItem(product);
+      setIsInWishlist(true);
+      toast({
+        title: "Added to wishlist",
+        description: `${product.name} has been added to your wishlist.`,
+      });
+    }
   };
 
   const discountPercentage = product.originalPrice 
