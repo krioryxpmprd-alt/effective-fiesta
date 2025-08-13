@@ -89,18 +89,22 @@ const FilterSidebar = ({
           <CardTitle className="text-sm">Categories</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {categories.filter(cat => cat.id !== 'all').map((category) => (
-            <div key={category.id} className="flex items-center space-x-2">
-              <Checkbox
-                id={category.id}
-                checked={(localFilters.categories || []).includes(category.id)}
-                onCheckedChange={() => handleCategoryToggle(category.id)}
-              />
-              <label htmlFor={category.id} className="text-sm cursor-pointer">
-                {category.name}
-              </label>
-            </div>
-          ))}
+          {categoriesLoading ? (
+            <div className="text-sm text-gray-500">Loading categories...</div>
+          ) : (
+            categories.filter(cat => cat.id !== 'all').map((category) => (
+              <div key={category.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={category.id}
+                  checked={(localFilters.categories || []).includes(category.id)}
+                  onCheckedChange={() => handleCategoryToggle(category.id)}
+                />
+                <label htmlFor={category.id} className="text-sm cursor-pointer">
+                  {category.name}
+                </label>
+              </div>
+            ))
+          )}
         </CardContent>
       </Card>
 
