@@ -5,7 +5,7 @@ import { Checkbox } from './ui/checkbox';
 import { Slider } from './ui/slider';
 import { Badge } from './ui/badge';
 import { X, Filter } from 'lucide-react';
-import { categories } from '../data/mock';
+import { useCategories } from '../hooks/useCategories';
 
 const FilterSidebar = ({ 
   isOpen, 
