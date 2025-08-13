@@ -13,6 +13,7 @@ export class WishlistManager {
         addedAt: new Date().toISOString()
       });
       this.saveWishlist();
+      this.dispatchUpdate();
     }
     
     return this.items;
@@ -21,6 +22,7 @@ export class WishlistManager {
   removeItem(productId) {
     this.items = this.items.filter(item => item.id !== productId);
     this.saveWishlist();
+    this.dispatchUpdate();
     return this.items;
   }
 
