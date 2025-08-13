@@ -33,6 +33,7 @@ export class WishlistManager {
   clearWishlist() {
     this.items = [];
     this.saveWishlist();
+    this.dispatchUpdate();
     return this.items;
   }
 
@@ -42,6 +43,11 @@ export class WishlistManager {
 
   saveWishlist() {
     localStorage.setItem('wishlist', JSON.stringify(this.items));
+  }
+
+  dispatchUpdate() {
+    // Dispatch custom event for wishlist updates
+    window.dispatchEvent(new CustomEvent('wishlistUpdated'));
   }
 }
 
