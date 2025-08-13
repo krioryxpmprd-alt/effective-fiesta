@@ -92,8 +92,18 @@ const Header = ({ onSearch, cartItemCount, setCartItemCount }) => {
           {/* Right Navigation */}
           <div className="flex items-center space-x-4">
             {/* Wishlist */}
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="hidden sm:flex relative"
+              onClick={() => navigate('/wishlist')}
+            >
               <Heart className="w-5 h-5" />
+              {wishlistCount > 0 && (
+                <Badge className="absolute -top-1 -right-1 bg-[rgb(255,113,48)] hover:bg-[rgb(235,93,28)] text-white text-xs">
+                  {wishlistCount}
+                </Badge>
+              )}
             </Button>
 
             {/* User Account */}
