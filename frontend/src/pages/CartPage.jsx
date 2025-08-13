@@ -182,7 +182,7 @@ const CartPage = ({ cartItemCount, setCartItemCount }) => {
                       </div>
 
                       {/* Customizations */}
-                      {(item.customization?.text || item.customization?.uploadedImage) && (
+                      {(item.customization?.text || item.customization?.uploadedImages?.length > 0) && (
                         <div className="bg-gray-50 rounded-lg p-3 space-y-2">
                           <h4 className="text-sm font-medium text-gray-700">Customizations:</h4>
                           {item.customization.text && (
@@ -195,14 +195,21 @@ const CartPage = ({ cartItemCount, setCartItemCount }) => {
                               <span className="font-medium">Font:</span> {item.customization.font}
                             </div>
                           )}
-                          {item.customization.uploadedImage && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-gray-700">Photo:</span>
-                              <img 
-                                src={item.customization.uploadedImage} 
-                                alt="Custom" 
-                                className="w-8 h-8 rounded object-cover"
-                              />
+                          {item.customization.uploadedImages && item.customization.uploadedImages.length > 0 && (
+                            <div className="space-y-2">
+                              <span className="text-sm font-medium text-gray-700">
+                                Pet Photos ({item.customization.uploadedImages.length}):
+                              </span>
+                              <div className="flex gap-2 flex-wrap">
+                                {item.customization.uploadedImages.map((image, index) => (
+                                  <img 
+                                    key={index}
+                                    src={image} 
+                                    alt={`Pet ${index + 1}`} 
+                                    className="w-12 h-12 rounded object-cover"
+                                  />
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>
