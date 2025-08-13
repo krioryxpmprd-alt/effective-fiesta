@@ -50,17 +50,30 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
     }
   }, [product]);
 
-  const handleImageUpload = (event) => {
+  const handleImageUpload = async (event) => {
     const file = event.target.files[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
+      try {
+        setUploadingImage(true);
+        const uploadResponse = await apiService.uploadFile(file);
         setCustomization(prev => ({
           ...prev,
-          uploadedImage: e.target.result
+          uploadedImage: uploadResponse.url
         }));
-      };
-      reader.readAsDataURL(file);
+        toast({
+          title: "Image uploaded successfully!",
+          description: "Your pet's photo has been uploaded.",
+        });
+      } catch (error) {
+        console.error('Upload error:', error);
+        toast({
+          title: "Upload failed",
+          description: "Failed to upload image. Please try again.",
+          variant: "destructive"
+        });
+      } finally {
+        setUploadingImage(false);
+      }
     }
   };
 
