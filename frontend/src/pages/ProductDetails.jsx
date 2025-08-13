@@ -38,7 +38,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
   const [customization, setCustomization] = useState({
     text: '',
     font: 'arial',
-    uploadedImage: null
+    uploadedImages: []
   });
   const [uploadingImage, setUploadingImage] = useState(false);
 
