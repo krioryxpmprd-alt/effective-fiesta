@@ -17,12 +17,27 @@ import { wishlistManager } from '../data/wishlist';
 const Header = ({ onSearch, cartItemCount, setCartItemCount }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [wishlistCount, setWishlistCount] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
     // Update cart count on component mount
     setCartItemCount(cartManager.getItemCount());
+    // Update wishlist count
+    setWishlistCount(wishlistManager.getItemCount());
+    
+    // Listen for wishlist changes
+    const handleWishlistChange = () => {
+      setWishlistCount(wishlistManager.getItemCount());
+    };
+    
+    // Add event listener for wishlist updates (we'll implement this)
+    window.addEventListener('wishlistUpdated', handleWishlistChange);
+    
+    return () => {
+      window.removeEventListener('wishlistUpdated', handleWishlistChange);
+    };
   }, [setCartItemCount]);
 
   const handleSearch = (e) => {
