@@ -23,6 +23,7 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
   const [cartItems, setCartItems] = useState([]);
   const [currentStep, setCurrentStep] = useState('shipping');
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [formData, setFormData] = useState({
     // Shipping Information
     firstName: '',
