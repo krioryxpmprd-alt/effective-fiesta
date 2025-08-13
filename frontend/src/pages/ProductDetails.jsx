@@ -439,7 +439,17 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    onClick={() => {
+                      const newQuantity = Math.max(1, quantity - 1);
+                      setQuantity(newQuantity);
+                      // If reducing quantity, remove excess images
+                      if (newQuantity < customization.uploadedImages.length) {
+                        setCustomization(prev => ({
+                          ...prev,
+                          uploadedImages: prev.uploadedImages.slice(0, newQuantity)
+                        }));
+                      }
+                    }}
                     disabled={quantity <= 1}
                   >
                     <Minus className="w-4 h-4" />
@@ -455,6 +465,9 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                     <Plus className="w-4 h-4" />
                   </Button>
                 </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  You'll need to upload {quantity} pet photo{quantity > 1 ? 's' : ''} for this quantity
+                </p>
               </div>
 
               {/* Action Buttons */}
