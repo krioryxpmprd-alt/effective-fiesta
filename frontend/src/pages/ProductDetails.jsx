@@ -483,7 +483,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                 <CardContent className="p-6">
                   <h3 className="text-lg font-semibold mb-4">Product Features</h3>
                   <ul className="space-y-2">
-                    {product.features.map((feature, index) => (
+                    {transformedProduct.features.map((feature, index) => (
                       <li key={index} className="flex items-center">
                         <div className="w-2 h-2 bg-[rgb(255,113,48)] rounded-full mr-3"></div>
                         {feature}
