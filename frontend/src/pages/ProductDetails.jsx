@@ -88,7 +88,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
     }
 
     const cartItem = {
-      ...product,
+      ...transformedProduct,
       customization: {
         size: selectedSize,
         color: selectedColor,
