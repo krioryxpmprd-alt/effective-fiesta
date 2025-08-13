@@ -103,7 +103,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
     setCartItemCount(cartManager.getItemCount());
     toast({
       title: "Added to cart!",
-      description: `${quantity} ${product.name} added to your cart with customizations.`,
+      description: `${quantity} ${transformedProduct.name} added to your cart with customizations.`,
     });
   };
 
