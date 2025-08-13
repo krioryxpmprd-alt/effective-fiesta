@@ -161,9 +161,13 @@ const Header = ({ onSearch, cartItemCount, setCartItemCount }) => {
                 <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/')}>
                   Home
                 </Button>
-                <Button variant="ghost" className="w-full justify-start">
+                <Button 
+                  variant="ghost" 
+                  className="w-full justify-start" 
+                  onClick={() => navigate('/wishlist')}
+                >
                   <Heart className="w-4 h-4 mr-2" />
-                  Wishlist
+                  Wishlist ({wishlistCount})
                 </Button>
                 <Button variant="ghost" className="w-full justify-start">
                   <User className="w-4 h-4 mr-2" />
