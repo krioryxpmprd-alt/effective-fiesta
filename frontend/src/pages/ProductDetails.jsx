@@ -28,7 +28,9 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  const [product, setProduct] = useState(null);
+  // Use API hook to fetch product
+  const { product, loading, error } = useProduct(id);
+  
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
@@ -38,15 +40,15 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
     font: 'arial',
     uploadedImage: null
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
 
+  // Update selections when product loads
   useEffect(() => {
-    const foundProduct = mockProducts.find(p => p.id === id);
-    if (foundProduct) {
-      setProduct(foundProduct);
-      setSelectedSize(foundProduct.sizes[0]);
-      setSelectedColor(foundProduct.colors[0]);
+    if (product) {
+      setSelectedSize(product.sizes[0]);
+      setSelectedColor(product.colors[0]);
     }
-  }, [id]);
+  }, [product]);
 
   const handleImageUpload = (event) => {
     const file = event.target.files[0];
