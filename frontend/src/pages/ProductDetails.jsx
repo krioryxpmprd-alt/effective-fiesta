@@ -347,7 +347,12 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                         Upload Pet Photo (Optional)
                       </label>
                       <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                        {customization.uploadedImage ? (
+                        {uploadingImage ? (
+                          <div className="space-y-2">
+                            <Loader2 className="mx-auto h-12 w-12 text-[rgb(255,113,48)] animate-spin" />
+                            <p className="text-sm text-gray-600">Uploading...</p>
+                          </div>
+                        ) : customization.uploadedImage ? (
                           <div className="space-y-2">
                             <img 
                               src={customization.uploadedImage} 
