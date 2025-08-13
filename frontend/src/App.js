@@ -63,6 +63,23 @@ function App() {
               />
             } 
           />
+          <Route 
+            path="/checkout/success" 
+            element={
+              <CheckoutSuccess 
+                setCartItemCount={setCartItemCount}
+              />
+            } 
+          />
+          <Route 
+            path="/checkout/cancel" 
+            element={
+              <CartPage 
+                cartItemCount={cartItemCount}
+                setCartItemCount={setCartItemCount}
+              />
+            } 
+          />
         </Routes>
         <Toaster />
       </BrowserRouter>
