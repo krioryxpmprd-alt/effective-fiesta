@@ -56,6 +56,15 @@ function App() {
             } 
           />
           <Route 
+            path="/wishlist" 
+            element={
+              <WishlistPage 
+                cartItemCount={cartItemCount}
+                setCartItemCount={setCartItemCount}
+              />
+            } 
+          />
+          <Route 
             path="/checkout" 
             element={
               <CheckoutPage 
