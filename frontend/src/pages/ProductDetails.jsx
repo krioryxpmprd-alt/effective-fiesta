@@ -429,10 +429,10 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                   size="lg"
                   className="flex-1 bg-[rgb(255,113,48)] hover:bg-[rgb(235,93,28)] text-white"
                   onClick={handleAddToCart}
-                  disabled={!product.inStock}
+                  disabled={!transformedProduct.inStock}
                 >
                   <ShoppingCart className="w-5 h-5 mr-2" />
-                  Add to Cart - ${(product.price * quantity).toFixed(2)}
+                  Add to Cart - ${(transformedProduct.price * quantity).toFixed(2)}
                 </Button>
                 
                 <Button variant="outline" size="lg">
