@@ -487,15 +487,27 @@ class BackendTester:
             self.log_test("Search across fields", False, f"Exception: {str(e)}")
 
     def run_all_tests(self):
-        """Run all search functionality tests"""
+        """Run all API tests"""
         print("=" * 60)
-        print("BACKEND SEARCH FUNCTIONALITY TESTING")
+        print("BACKEND API TESTING - PRODUCTS & DATABASE VERIFICATION")
         print("=" * 60)
         print(f"Testing backend URL: {self.base_url}")
         print()
         
-        # Run all tests
+        # Run core API tests first
+        print("🔍 CORE API TESTS")
+        print("-" * 30)
         self.test_basic_products_endpoint()
+        self.test_categories_endpoint()
+        self.test_individual_product_retrieval()
+        self.test_database_seeding_verification()
+        
+        print("\n🔧 ADMIN FUNCTIONALITY TESTS")
+        print("-" * 30)
+        self.test_admin_create_product()
+        
+        print("\n🔍 SEARCH FUNCTIONALITY TESTS")
+        print("-" * 30)
         self.test_search_necklace()
         self.test_search_shirt()
         self.test_search_nonexistent()
