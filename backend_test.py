@@ -736,6 +736,163 @@ class BackendTester:
         except Exception as e:
             self.log_test("Search across fields", False, f"Exception: {str(e)}")
 
+    def test_custom_pet_bandana_lifecycle(self):
+        """Test the complete product lifecycle for Custom Pet Bandana as requested in review"""
+        print("\n🎯 CUSTOM PET BANDANA LIFECYCLE TEST")
+        print("-" * 50)
+        
+        # Step 1: Get initial product count
+        try:
+            initial_response = self.session.get(f"{self.base_url}/products")
+            if initial_response.status_code == 200:
+                initial_products = initial_response.json()
+                initial_count = len(initial_products)
+                print(f"Initial product count: {initial_count}")
+            else:
+                self.log_test("Custom Pet Bandana Lifecycle - Initial Count", False, f"Failed to get initial count: {initial_response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Custom Pet Bandana Lifecycle - Initial Count", False, f"Exception: {str(e)}")
+            return False
+        
+        # Step 2: Create the Custom Pet Bandana product
+        try:
+            custom_bandana = {
+                "name": "Custom Pet Bandana",
+                "description": "Beautiful custom bandana for pets with personalized designs",
+                "price": 15.99,
+                "original_price": 19.99,
+                "category": "accessories",
+                "images": ["https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=400&h=400&fit=crop"],
+                "sizes": ["S", "M", "L"],
+                "colors": ["Red", "Blue", "Black"],
+                "in_stock": True,
+                "rating": 4.5,
+                "reviews": 0,
+                "features": ["Custom Text", "Durable Material", "Machine Washable"]
+            }
+            
+            create_response = self.session.post(
+                f"{self.base_url}/admin/products",
+                json=custom_bandana,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if create_response.status_code == 200:
+                created_product = create_response.json()
+                product_id = created_product.get('product_id')
+                self.log_test(
+                    "Custom Pet Bandana Creation", 
+                    True, 
+                    f"Successfully created 'Custom Pet Bandana' with ID: {product_id}"
+                )
+                print(f"Created product details: {created_product.get('name')} - ${created_product.get('price')}")
+            else:
+                self.log_test(
+                    "Custom Pet Bandana Creation", 
+                    False, 
+                    f"HTTP {create_response.status_code}: {create_response.text}"
+                )
+                return False
+        except Exception as e:
+            self.log_test("Custom Pet Bandana Creation", False, f"Exception: {str(e)}")
+            return False
+        
+        # Step 3: Verify product count increased
+        try:
+            updated_response = self.session.get(f"{self.base_url}/products")
+            if updated_response.status_code == 200:
+                updated_products = updated_response.json()
+                updated_count = len(updated_products)
+                expected_count = initial_count + 1
+                
+                if updated_count == expected_count:
+                    self.log_test(
+                        "Product Count Verification", 
+                        True, 
+                        f"Product count increased from {initial_count} to {updated_count} (expected: {expected_count})"
+                    )
+                    print(f"✅ Product count verification: {updated_count} products total")
+                else:
+                    self.log_test(
+                        "Product Count Verification", 
+                        False, 
+                        f"Expected {expected_count} products, but got {updated_count}"
+                    )
+                    return False
+            else:
+                self.log_test("Product Count Verification", False, f"Failed to get updated count: {updated_response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Product Count Verification", False, f"Exception: {str(e)}")
+            return False
+        
+        # Step 4: Search for the new product to verify it's searchable
+        try:
+            search_response = self.session.get(f"{self.base_url}/products?search=Custom Pet Bandana")
+            if search_response.status_code == 200:
+                search_results = search_response.json()
+                
+                # Check if our product is in the search results
+                bandana_found = False
+                for product in search_results:
+                    if product.get('name') == 'Custom Pet Bandana':
+                        bandana_found = True
+                        print(f"✅ Found in search: {product.get('name')} - ${product.get('price')} - {product.get('category')}")
+                        break
+                
+                if bandana_found:
+                    self.log_test(
+                        "Custom Pet Bandana Search Verification", 
+                        True, 
+                        f"Successfully found 'Custom Pet Bandana' in search results ({len(search_results)} total results)"
+                    )
+                else:
+                    self.log_test(
+                        "Custom Pet Bandana Search Verification", 
+                        False, 
+                        f"'Custom Pet Bandana' not found in search results. Found {len(search_results)} products"
+                    )
+                    return False
+            else:
+                self.log_test("Custom Pet Bandana Search Verification", False, f"Search failed: {search_response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Custom Pet Bandana Search Verification", False, f"Exception: {str(e)}")
+            return False
+        
+        # Step 5: Test additional search terms
+        try:
+            # Test search by category
+            category_search = self.session.get(f"{self.base_url}/products?search=accessories")
+            if category_search.status_code == 200:
+                category_results = category_search.json()
+                accessories_count = len(category_results)
+                print(f"✅ Category search 'accessories': {accessories_count} products found")
+                
+                # Test search by feature
+                feature_search = self.session.get(f"{self.base_url}/products?search=Custom Text")
+                if feature_search.status_code == 200:
+                    feature_results = feature_search.json()
+                    feature_count = len(feature_results)
+                    print(f"✅ Feature search 'Custom Text': {feature_count} products found")
+                    
+                    self.log_test(
+                        "Additional Search Terms", 
+                        True, 
+                        f"Category search: {accessories_count} results, Feature search: {feature_count} results"
+                    )
+                else:
+                    self.log_test("Additional Search Terms", False, "Feature search failed")
+            else:
+                self.log_test("Additional Search Terms", False, "Category search failed")
+        except Exception as e:
+            self.log_test("Additional Search Terms", False, f"Exception: {str(e)}")
+        
+        print(f"🎉 Custom Pet Bandana lifecycle test completed successfully!")
+        print(f"📊 Final product count: {updated_count}")
+        return True
+
     def run_all_tests(self):
         """Run all API tests"""
         print("=" * 60)
@@ -755,6 +912,9 @@ class BackendTester:
         print("\n🔧 ADMIN FUNCTIONALITY TESTS")
         print("-" * 30)
         self.test_admin_create_product()
+        
+        # Run the specific Custom Pet Bandana lifecycle test
+        self.test_custom_pet_bandana_lifecycle()
         
         print("\n🔍 SEARCH FUNCTIONALITY TESTS")
         print("-" * 30)
