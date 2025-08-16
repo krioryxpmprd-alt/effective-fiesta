@@ -758,6 +758,7 @@ class BackendTester:
         # Step 2: Create the Custom Pet Bandana product
         try:
             custom_bandana = {
+                "product_id": str(uuid.uuid4()),  # Generate unique product ID
                 "name": "Custom Pet Bandana",
                 "description": "Beautiful custom bandana for pets with personalized designs",
                 "price": 15.99,
