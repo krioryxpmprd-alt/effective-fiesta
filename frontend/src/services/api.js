@@ -86,6 +86,28 @@ export const apiService = {
     const response = await apiClient.get(`/payment/status/${sessionId}`);
     return response.data;
   },
+
+  // Admin endpoints
+  async createProduct(productData) {
+    const response = await apiClient.post('/admin/products', productData);
+    return response.data;
+  },
+
+  async updateProduct(productId, productData) {
+    const response = await apiClient.put(`/admin/products/${productId}`, productData);
+    return response.data;
+  },
+
+  async deleteProduct(productId) {
+    const response = await apiClient.delete(`/admin/products/${productId}`);
+    return response.data;
+  },
+
+  // Generic HTTP methods for direct API calls
+  get: apiClient.get.bind(apiClient),
+  post: apiClient.post.bind(apiClient),
+  put: apiClient.put.bind(apiClient),
+  delete: apiClient.delete.bind(apiClient),
 };
 
 // Error interceptor
