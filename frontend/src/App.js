@@ -100,6 +100,12 @@ function App() {
               />
             } 
           />
+          
+          {/* Admin Panel */}
+          <Route 
+            path="/admin" 
+            element={<AdminPanel />} 
+          />
         </Routes>
         <Toaster />
       </BrowserRouter>
