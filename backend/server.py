@@ -104,6 +104,53 @@ async def get_product(product_id: str, db: Database = Depends(get_db)):
     return product
 
 
+# Admin Product Management Endpoints
+@api_router.post("/admin/products", response_model=Product)
+async def create_product(product: Product, db: Database = Depends(get_db)):
+    """Create a new product (Admin only)"""
+    # Generate unique product_id if not provided
+    if not product.product_id:
+        import uuid
+        product.product_id = str(uuid.uuid4())
+    
+    # Set timestamps
+    product.created_at = datetime.utcnow()
+    product.updated_at = datetime.utcnow()
+    
+    created_product = await db.create_product(product)
+    logger.info(f"Created new product: {created_product.name} (ID: {created_product.product_id})")
+    return created_product
+
+
+@api_router.put("/admin/products/{product_id}", response_model=Product)
+async def update_product(product_id: str, product_update: Product, db: Database = Depends(get_db)):
+    """Update an existing product (Admin only)"""
+    existing_product = await db.get_product_by_id(product_id)
+    if not existing_product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Maintain the original product_id and created_at
+    product_update.product_id = product_id
+    product_update.created_at = existing_product.created_at
+    product_update.updated_at = datetime.utcnow()
+    
+    updated_product = await db.update_product(product_id, product_update)
+    logger.info(f"Updated product: {updated_product.name} (ID: {product_id})")
+    return updated_product
+
+
+@api_router.delete("/admin/products/{product_id}")
+async def delete_product(product_id: str, db: Database = Depends(get_db)):
+    """Delete a product (Admin only)"""
+    existing_product = await db.get_product_by_id(product_id)
+    if not existing_product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    await db.delete_product(product_id)
+    logger.info(f"Deleted product: {existing_product.name} (ID: {product_id})")
+    return {"message": f"Product {product_id} deleted successfully"}
+
+
 # Category endpoints
 @api_router.get("/categories", response_model=List[Category])
 async def get_categories(db: Database = Depends(get_db)):
