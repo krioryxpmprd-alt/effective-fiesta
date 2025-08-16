@@ -541,7 +541,7 @@ if __name__ == "__main__":
     success = tester.run_all_tests()
     
     if success:
-        print("🎉 All backend search functionality tests passed!")
+        print("🎉 All backend API tests passed!")
         sys.exit(0)
     else:
         print("⚠️  Some tests failed. Check the details above.")
