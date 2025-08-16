@@ -24,7 +24,9 @@ const LandingPage = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/store?search=${encodeURIComponent(searchQuery)}`);
+      navigate(`/store?search=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate('/store');
     }
   };
 
