@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
 Backend API Testing Script for PetWear Studio
-Tests the search functionality and product filtering endpoints
+Tests the API endpoints for products, categories, admin functionality, and database seeding
 """
 
 import requests
 import json
 import sys
 from typing import Dict, List, Any
+import uuid
+from datetime import datetime
 
 # Backend URL from environment
-BACKEND_URL = "https://pawprint-designs.preview.emergentagent.com/api"
+BACKEND_URL = "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com/api"
 
 class BackendTester:
     def __init__(self):
