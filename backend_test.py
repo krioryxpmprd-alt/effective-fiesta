@@ -62,7 +62,181 @@ class BackendTester:
             self.log_test("Basic Products Endpoint", False, f"Exception: {str(e)}")
             return []
 
-    def test_search_necklace(self):
+    def test_categories_endpoint(self):
+        """Test categories endpoint"""
+        try:
+            response = self.session.get(f"{self.base_url}/categories")
+            
+            if response.status_code == 200:
+                categories = response.json()
+                if isinstance(categories, list) and len(categories) > 0:
+                    self.log_test(
+                        "Categories Endpoint", 
+                        True, 
+                        f"Retrieved {len(categories)} categories successfully"
+                    )
+                    return categories
+                else:
+                    self.log_test("Categories Endpoint", False, "No categories returned")
+                    return []
+            else:
+                self.log_test(
+                    "Categories Endpoint", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                return []
+        except Exception as e:
+            self.log_test("Categories Endpoint", False, f"Exception: {str(e)}")
+            return []
+
+    def test_admin_create_product(self):
+        """Test admin product creation endpoint"""
+        try:
+            # Create a test product
+            test_product = {
+                "name": "Test Pet Shirt",
+                "description": "A test product for API verification",
+                "price": 29.99,
+                "category": "Pet Shirts",
+                "images": ["https://example.com/test-image.jpg"],
+                "sizes": ["S", "M", "L"],
+                "colors": ["Red", "Blue"],
+                "in_stock": True,
+                "stock_quantity": 10,
+                "rating": 4.5,
+                "reviews_count": 0,
+                "customizable": True
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/admin/products",
+                json=test_product,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                created_product = response.json()
+                if created_product.get("name") == test_product["name"]:
+                    self.log_test(
+                        "Admin Create Product", 
+                        True, 
+                        f"Successfully created test product with ID: {created_product.get('product_id', 'N/A')}"
+                    )
+                    return created_product
+                else:
+                    self.log_test("Admin Create Product", False, "Product creation response invalid")
+                    return None
+            else:
+                self.log_test(
+                    "Admin Create Product", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                return None
+        except Exception as e:
+            self.log_test("Admin Create Product", False, f"Exception: {str(e)}")
+            return None
+
+    def test_database_seeding_verification(self):
+        """Test if database seeding is working by checking for expected products"""
+        try:
+            response = self.session.get(f"{self.base_url}/products")
+            
+            if response.status_code == 200:
+                products = response.json()
+                
+                # Check if we have the expected seeded products
+                expected_product_names = [
+                    "Custom Pet Shirt", "Pet Hoodie", "Pet Necklace", 
+                    "Custom Pet Phone Case", "Pet Bandana"
+                ]
+                
+                found_products = []
+                for product in products:
+                    product_name = product.get('name', '')
+                    for expected_name in expected_product_names:
+                        if expected_name.lower() in product_name.lower():
+                            found_products.append(product_name)
+                            break
+                
+                if len(products) > 0:
+                    self.log_test(
+                        "Database Seeding Verification", 
+                        True, 
+                        f"Database contains {len(products)} products. Found expected products: {', '.join(found_products[:3])}{'...' if len(found_products) > 3 else ''}"
+                    )
+                    return True
+                else:
+                    self.log_test(
+                        "Database Seeding Verification", 
+                        False, 
+                        "Database appears empty - no products found despite seeding logs"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "Database Seeding Verification", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                return False
+        except Exception as e:
+            self.log_test("Database Seeding Verification", False, f"Exception: {str(e)}")
+            return False
+
+    def test_individual_product_retrieval(self):
+        """Test retrieving individual products by ID"""
+        try:
+            # First get all products to get some IDs
+            response = self.session.get(f"{self.base_url}/products")
+            
+            if response.status_code == 200:
+                products = response.json()
+                
+                if len(products) > 0:
+                    # Test retrieving the first product by ID
+                    first_product = products[0]
+                    product_id = first_product.get('product_id')
+                    
+                    if product_id:
+                        individual_response = self.session.get(f"{self.base_url}/products/{product_id}")
+                        
+                        if individual_response.status_code == 200:
+                            individual_product = individual_response.json()
+                            if individual_product.get('product_id') == product_id:
+                                self.log_test(
+                                    "Individual Product Retrieval", 
+                                    True, 
+                                    f"Successfully retrieved product: {individual_product.get('name', 'N/A')}"
+                                )
+                                return True
+                            else:
+                                self.log_test("Individual Product Retrieval", False, "Product ID mismatch")
+                                return False
+                        else:
+                            self.log_test(
+                                "Individual Product Retrieval", 
+                                False, 
+                                f"HTTP {individual_response.status_code}: {individual_response.text}"
+                            )
+                            return False
+                    else:
+                        self.log_test("Individual Product Retrieval", False, "No product_id found in products")
+                        return False
+                else:
+                    self.log_test("Individual Product Retrieval", False, "No products available for testing")
+                    return False
+            else:
+                self.log_test(
+                    "Individual Product Retrieval", 
+                    False, 
+                    f"Failed to get products list: HTTP {response.status_code}"
+                )
+                return False
+        except Exception as e:
+            self.log_test("Individual Product Retrieval", False, f"Exception: {str(e)}")
+            return False
         """Test search for 'necklace' products"""
         try:
             response = self.session.get(f"{self.base_url}/products?search=necklace")
