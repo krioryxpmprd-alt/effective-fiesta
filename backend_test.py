@@ -93,8 +93,9 @@ class BackendTester:
     def test_admin_create_product(self):
         """Test admin product creation endpoint"""
         try:
-            # Create a test product
+            # Create a test product with all required fields
             test_product = {
+                "product_id": str(uuid.uuid4()),
                 "name": "Test Pet Shirt",
                 "description": "A test product for API verification",
                 "price": 29.99,
@@ -103,10 +104,9 @@ class BackendTester:
                 "sizes": ["S", "M", "L"],
                 "colors": ["Red", "Blue"],
                 "in_stock": True,
-                "stock_quantity": 10,
                 "rating": 4.5,
-                "reviews_count": 0,
-                "customizable": True
+                "reviews": 0,  # Changed from reviews_count to reviews
+                "features": ["Customizable", "High Quality", "Pet-Safe Materials"]  # Added required features field
             }
             
             response = self.session.post(
