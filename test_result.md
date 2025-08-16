@@ -271,6 +271,21 @@ backend:
         agent: "testing"
         comment: "✅ PASSED - Backend search functionality working perfectly. All test scenarios passed: 1) GET /api/products?search=necklace returns 3 matching products, 2) GET /api/products?search=shirt returns 3 matching products, 3) GET /api/products?search=nonexistent correctly returns 0 results, 4) Case-insensitive search confirmed (SHIRT vs shirt both return 3 results), 5) Combined filters work (search=pet&category=shirts returns 3 products). Search works across name, description, and category fields as expected."
 
+  - task: "Database Operations and Admin API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Testing database seeding verification, product retrieval, categories endpoint, and admin product creation functionality. Investigating reported issue where admin panel shows 0 products despite successful seeding logs."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED - All database operations working correctly. Database seeding successful with 12 products and 6 categories properly stored. GET /api/products returns all products, GET /api/categories returns 6 categories, individual product retrieval works, and POST /api/admin/products successfully creates new products (tested creating 'Test Pet Shirt', now 13 total products). The issue with admin panel showing 0 products is a frontend display problem, not a backend/database issue."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
