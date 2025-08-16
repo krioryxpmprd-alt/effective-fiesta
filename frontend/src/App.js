@@ -3,7 +3,8 @@ import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "./components/ui/toaster";
 import Header from "./components/Header";
-import HomePage from "./pages/HomePage";
+import LandingPage from "./pages/LandingPage";
+import StorePage from "./pages/StorePage";
 import ProductDetails from "./pages/ProductDetails";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
@@ -27,16 +28,24 @@ function App() {
           setCartItemCount={setCartItemCount}
         />
         <Routes>
+          {/* New Landing Page as Home */}
           <Route 
             path="/" 
+            element={<LandingPage />} 
+          />
+          
+          {/* Store Page (Previous HomePage) */}
+          <Route 
+            path="/store" 
             element={
-              <HomePage 
+              <StorePage 
                 searchQuery={searchQuery} 
                 cartItemCount={cartItemCount}
                 setCartItemCount={setCartItemCount}
               />
             } 
           />
+          
           <Route 
             path="/product/:id" 
             element={
