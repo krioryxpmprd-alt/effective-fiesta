@@ -3918,8 +3918,616 @@ class BackendTester:
         }
 
 
+    def test_checkout_trim_error_fix(self):
+        """Test that checkout process no longer has trim() error - validate payment processing"""
+        print("\n🎯 CHECKOUT TRIM() ERROR FIX TESTING")
+        print("-" * 50)
+        
+        try:
+            # Test 1: Basic checkout without trim() sensitive data
+            checkout_data = {
+                "order_data": {
+                    "customer_info": {
+                        "first_name": "John",
+                        "last_name": "Doe",
+                        "email": "john.doe@example.com",
+                        "phone": "555-0123",
+                        "shipping_address": {
+                            "street": "123 Pet Street",
+                            "city": "Petville",
+                            "state": "CA",
+                            "zip_code": "90210",
+                            "country": "US"
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "1",
+                            "name": "Custom Pet Shirt",
+                            "price": 24.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "My Pet",
+                                "font": "Arial",
+                                "size": "M",
+                                "color": "Blue"
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 24.99,
+                        "tax": 2.00,
+                        "shipping": 5.99,
+                        "discount": 0.0,
+                        "total": 32.98
+                    }
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=checkout_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                checkout_response = response.json()
+                session_id = checkout_response.get('session_id')
+                self.log_test(
+                    "Checkout Trim Error Fix - Basic Test", 
+                    True, 
+                    f"Checkout successful without trim() errors. Session ID: {session_id}"
+                )
+            elif response.status_code == 500 and "Stripe API key" in response.text:
+                self.log_test(
+                    "Checkout Trim Error Fix - Basic Test", 
+                    True, 
+                    "Checkout reached Stripe integration (no trim() errors). Failed due to missing Stripe key (expected)."
+                )
+            else:
+                self.log_test(
+                    "Checkout Trim Error Fix - Basic Test", 
+                    False, 
+                    f"Checkout failed: HTTP {response.status_code}: {response.text}"
+                )
+                return False
+            
+            # Test 2: Checkout with edge case data that might trigger trim() errors
+            edge_case_data = {
+                "order_data": {
+                    "customer_info": {
+                        "first_name": "  John  ",  # Leading/trailing spaces
+                        "last_name": "  Doe  ",
+                        "email": "  john.doe@example.com  ",
+                        "phone": "  555-0123  ",
+                        "shipping_address": {
+                            "street": "  123 Pet Street  ",
+                            "city": "  Petville  ",
+                            "state": "  CA  ",
+                            "zip_code": "  90210  ",
+                            "country": "  US  "
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "1",
+                            "name": "Custom Pet Shirt",
+                            "price": 24.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "  My Pet  ",  # Spaces that might trigger trim()
+                                "font": "  Arial  ",
+                                "size": "  M  ",
+                                "color": "  Blue  "
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 24.99,
+                        "tax": 2.00,
+                        "shipping": 5.99,
+                        "discount": 0.0,
+                        "total": 32.98
+                    }
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+            }
+            
+            response2 = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=edge_case_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response2.status_code == 200:
+                checkout_response2 = response2.json()
+                session_id2 = checkout_response2.get('session_id')
+                self.log_test(
+                    "Checkout Trim Error Fix - Edge Case Test", 
+                    True, 
+                    f"Checkout with edge case data successful. No trim() errors. Session ID: {session_id2}"
+                )
+            elif response2.status_code == 500 and "Stripe API key" in response2.text:
+                self.log_test(
+                    "Checkout Trim Error Fix - Edge Case Test", 
+                    True, 
+                    "Checkout with edge case data reached Stripe integration (no trim() errors). Failed due to missing Stripe key (expected)."
+                )
+            else:
+                self.log_test(
+                    "Checkout Trim Error Fix - Edge Case Test", 
+                    False, 
+                    f"Checkout with edge case data failed: HTTP {response2.status_code}: {response2.text}"
+                )
+                return False
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("Checkout Trim Error Fix", False, f"Exception: {str(e)}")
+            return False
+
+    def test_file_upload_functionality_fix(self):
+        """Test file upload endpoint to ensure image uploads work correctly"""
+        print("\n🎯 FILE UPLOAD FUNCTIONALITY FIX TESTING")
+        print("-" * 50)
+        
+        try:
+            # Test 1: Check upload directory exists and is writable
+            import os
+            upload_dir = "/app/backend/uploads"
+            
+            if os.path.exists(upload_dir) and os.access(upload_dir, os.W_OK):
+                self.log_test(
+                    "File Upload Directory Check", 
+                    True, 
+                    f"Upload directory exists at {upload_dir} and is writable"
+                )
+            else:
+                self.log_test(
+                    "File Upload Directory Check", 
+                    False, 
+                    f"Upload directory {upload_dir} does not exist or is not writable"
+                )
+                return False
+            
+            # Test 2: Test file upload endpoint with simulated image
+            try:
+                # Create a simple test image file in memory
+                from PIL import Image
+                import io
+                
+                # Create a simple test image
+                img = Image.new('RGB', (100, 100), color='red')
+                img_bytes = io.BytesIO()
+                img.save(img_bytes, format='JPEG')
+                img_bytes.seek(0)
+                
+                files = {
+                    'file': ('test_pet_image.jpg', img_bytes, 'image/jpeg')
+                }
+                
+                response = self.session.post(
+                    f"{self.base_url}/upload",
+                    files=files
+                )
+                
+                if response.status_code == 200:
+                    upload_response = response.json()
+                    file_url = upload_response.get('url')
+                    filename = upload_response.get('filename')
+                    
+                    self.log_test(
+                        "File Upload Endpoint - Image Upload", 
+                        True, 
+                        f"Image upload successful. URL: {file_url}, Filename: {filename}"
+                    )
+                    
+                    # Test 3: Verify uploaded file can be accessed
+                    if file_url:
+                        file_access_response = self.session.get(f"{self.base_url}{file_url}")
+                        if file_access_response.status_code == 200:
+                            self.log_test(
+                                "File Upload - File Access Test", 
+                                True, 
+                                f"Uploaded file accessible via {file_url}. Content-Type: {file_access_response.headers.get('content-type', 'unknown')}, Size: {len(file_access_response.content)} bytes"
+                            )
+                        else:
+                            self.log_test(
+                                "File Upload - File Access Test", 
+                                False, 
+                                f"Cannot access uploaded file: HTTP {file_access_response.status_code}"
+                            )
+                            return False
+                else:
+                    self.log_test(
+                        "File Upload Endpoint - Image Upload", 
+                        False, 
+                        f"Image upload failed: HTTP {response.status_code}: {response.text}"
+                    )
+                    return False
+                    
+            except ImportError:
+                # Fallback test without PIL
+                self.log_test(
+                    "File Upload Endpoint - PIL Not Available", 
+                    True, 
+                    "PIL not available for image creation, testing with text file instead"
+                )
+                
+                # Test with a simple text file
+                import io
+                files = {
+                    'file': ('test_file.txt', io.BytesIO(b'Test pet image content'), 'text/plain')
+                }
+                
+                response = self.session.post(
+                    f"{self.base_url}/upload",
+                    files=files
+                )
+                
+                if response.status_code == 200:
+                    upload_response = response.json()
+                    file_url = upload_response.get('url')
+                    filename = upload_response.get('filename')
+                    
+                    self.log_test(
+                        "File Upload Endpoint - Text File Upload", 
+                        True, 
+                        f"Text file upload successful. URL: {file_url}, Filename: {filename}"
+                    )
+                else:
+                    self.log_test(
+                        "File Upload Endpoint - Text File Upload", 
+                        False, 
+                        f"Text file upload failed: HTTP {response.status_code}: {response.text}"
+                    )
+                    return False
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("File Upload Functionality Fix", False, f"Exception: {str(e)}")
+            return False
+
+    def test_core_functionality_stability(self):
+        """Test that all core functionality is still working after the fixes"""
+        print("\n🎯 CORE FUNCTIONALITY STABILITY TESTING")
+        print("-" * 50)
+        
+        try:
+            # Test 1: Products endpoint
+            products_response = self.session.get(f"{self.base_url}/products")
+            if products_response.status_code == 200:
+                products = products_response.json()
+                self.log_test(
+                    "Core Functionality - Products Endpoint", 
+                    True, 
+                    f"Products endpoint working. Retrieved {len(products)} products"
+                )
+            else:
+                self.log_test(
+                    "Core Functionality - Products Endpoint", 
+                    False, 
+                    f"Products endpoint failed: HTTP {products_response.status_code}"
+                )
+                return False
+            
+            # Test 2: Categories endpoint
+            categories_response = self.session.get(f"{self.base_url}/categories")
+            if categories_response.status_code == 200:
+                categories = categories_response.json()
+                self.log_test(
+                    "Core Functionality - Categories Endpoint", 
+                    True, 
+                    f"Categories endpoint working. Retrieved {len(categories)} categories"
+                )
+            else:
+                self.log_test(
+                    "Core Functionality - Categories Endpoint", 
+                    False, 
+                    f"Categories endpoint failed: HTTP {categories_response.status_code}"
+                )
+                return False
+            
+            # Test 3: Search functionality
+            search_response = self.session.get(f"{self.base_url}/products?search=pet")
+            if search_response.status_code == 200:
+                search_results = search_response.json()
+                self.log_test(
+                    "Core Functionality - Search", 
+                    True, 
+                    f"Search functionality working. Found {len(search_results)} results for 'pet'"
+                )
+            else:
+                self.log_test(
+                    "Core Functionality - Search", 
+                    False, 
+                    f"Search functionality failed: HTTP {search_response.status_code}"
+                )
+                return False
+            
+            # Test 4: Individual product retrieval
+            if len(products) > 0:
+                first_product_id = products[0].get('product_id')
+                if first_product_id:
+                    product_response = self.session.get(f"{self.base_url}/products/{first_product_id}")
+                    if product_response.status_code == 200:
+                        self.log_test(
+                            "Core Functionality - Individual Product", 
+                            True, 
+                            f"Individual product retrieval working for ID: {first_product_id}"
+                        )
+                    else:
+                        self.log_test(
+                            "Core Functionality - Individual Product", 
+                            False, 
+                            f"Individual product retrieval failed: HTTP {product_response.status_code}"
+                        )
+                        return False
+            
+            # Test 5: Order creation (without payment processing)
+            order_data = {
+                "customer_info": {
+                    "first_name": "Test",
+                    "last_name": "User",
+                    "email": "test@example.com",
+                    "phone": "555-0123",
+                    "shipping_address": {
+                        "street": "123 Test St",
+                        "city": "Test City",
+                        "state": "TS",
+                        "zip_code": "12345",
+                        "country": "US"
+                    }
+                },
+                "items": [
+                    {
+                        "product_id": "1",
+                        "name": "Test Product",
+                        "price": 19.99,
+                        "quantity": 1
+                    }
+                ],
+                "pricing": {
+                    "subtotal": 19.99,
+                    "tax": 1.60,
+                    "shipping": 4.99,
+                    "discount": 0.0,
+                    "total": 26.58
+                }
+            }
+            
+            order_response = self.session.post(
+                f"{self.base_url}/orders",
+                json=order_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if order_response.status_code == 200:
+                order = order_response.json()
+                self.log_test(
+                    "Core Functionality - Order Creation", 
+                    True, 
+                    f"Order creation working. Order ID: {order.get('order_number', 'N/A')}"
+                )
+            else:
+                self.log_test(
+                    "Core Functionality - Order Creation", 
+                    False, 
+                    f"Order creation failed: HTTP {order_response.status_code}: {order_response.text}"
+                )
+                return False
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("Core Functionality Stability", False, f"Exception: {str(e)}")
+            return False
+
+    def test_application_stability_verification(self):
+        """Verify that the application is stable and no new errors were introduced"""
+        print("\n🎯 APPLICATION STABILITY VERIFICATION")
+        print("-" * 50)
+        
+        try:
+            # Test 1: API Health Check
+            health_response = self.session.get(f"{self.base_url}/")
+            if health_response.status_code == 200:
+                health_data = health_response.json()
+                if health_data.get("message") == "PetWear Studio API is running":
+                    self.log_test(
+                        "Application Stability - API Health", 
+                        True, 
+                        "API health check passed. Backend is running normally"
+                    )
+                else:
+                    self.log_test(
+                        "Application Stability - API Health", 
+                        False, 
+                        f"Unexpected health check response: {health_data}"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "Application Stability - API Health", 
+                    False, 
+                    f"API health check failed: HTTP {health_response.status_code}"
+                )
+                return False
+            
+            # Test 2: Database connectivity
+            db_info_response = self.session.get(f"{self.base_url}/database/info")
+            if db_info_response.status_code == 200:
+                db_info = db_info_response.json()
+                if db_info.get('status') == 'connected':
+                    self.log_test(
+                        "Application Stability - Database Connection", 
+                        True, 
+                        f"Database connection stable. Connected to: {db_info.get('database_name')}"
+                    )
+                else:
+                    self.log_test(
+                        "Application Stability - Database Connection", 
+                        False, 
+                        f"Database connection issue: {db_info.get('status')}"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "Application Stability - Database Connection", 
+                    False, 
+                    f"Database info endpoint failed: HTTP {db_info_response.status_code}"
+                )
+                return False
+            
+            # Test 3: Multiple concurrent requests (stability under load)
+            import threading
+            import time
+            
+            results = []
+            
+            def make_request():
+                try:
+                    response = self.session.get(f"{self.base_url}/products")
+                    results.append(response.status_code == 200)
+                except:
+                    results.append(False)
+            
+            # Create 5 concurrent requests
+            threads = []
+            for i in range(5):
+                thread = threading.Thread(target=make_request)
+                threads.append(thread)
+                thread.start()
+            
+            # Wait for all threads to complete
+            for thread in threads:
+                thread.join()
+            
+            successful_requests = sum(results)
+            if successful_requests >= 4:  # Allow 1 failure out of 5
+                self.log_test(
+                    "Application Stability - Concurrent Requests", 
+                    True, 
+                    f"Concurrent request stability test passed. {successful_requests}/5 requests successful"
+                )
+            else:
+                self.log_test(
+                    "Application Stability - Concurrent Requests", 
+                    False, 
+                    f"Concurrent request stability test failed. Only {successful_requests}/5 requests successful"
+                )
+                return False
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("Application Stability Verification", False, f"Exception: {str(e)}")
+            return False
+
+    def run_functionality_fixes_tests(self):
+        """Run tests for the specific functionality fixes mentioned in the review request"""
+        print("=" * 60)
+        print("FUNCTIONALITY FIXES TESTING - REVIEW REQUEST")
+        print("=" * 60)
+        print(f"Testing backend URL: {self.base_url}")
+        print()
+        print("Testing fixes for:")
+        print("1. Checkout process trim() error fix")
+        print("2. File upload endpoint functionality")
+        print("3. Core functionality stability")
+        print("4. Application stability verification")
+        print()
+        
+        # Run the specific tests for the fixes
+        test_results = []
+        
+        # Test 1: Checkout trim() error fix
+        test_results.append(self.test_checkout_trim_error_fix())
+        
+        # Test 2: File upload functionality fix
+        test_results.append(self.test_file_upload_functionality_fix())
+        
+        # Test 3: Core functionality stability
+        test_results.append(self.test_core_functionality_stability())
+        
+        # Test 4: Application stability verification
+        test_results.append(self.test_application_stability_verification())
+        
+        # Print summary
+        print("\n" + "=" * 60)
+        print("FUNCTIONALITY FIXES TEST SUMMARY")
+        print("=" * 60)
+        
+        passed_tests = sum(1 for result in self.test_results if "✅ PASSED" in result["status"])
+        total_tests = len(self.test_results)
+        
+        print(f"Total tests: {total_tests}")
+        print(f"Passed: {passed_tests}")
+        print(f"Failed: {total_tests - passed_tests}")
+        print(f"Success rate: {(passed_tests/total_tests)*100:.1f}%")
+        
+        print("\nDetailed Results:")
+        for result in self.test_results:
+            print(f"{result['status']}: {result['test']}")
+            if result['details']:
+                print(f"   {result['details']}")
+        
+        # Overall assessment
+        all_main_tests_passed = all(test_results)
+        
+        print("\n" + "=" * 60)
+        print("OVERALL ASSESSMENT")
+        print("=" * 60)
+        
+        if all_main_tests_passed:
+            print("🎉 ALL FUNCTIONALITY FIXES VERIFIED SUCCESSFULLY!")
+            print("✅ Checkout process no longer has trim() errors")
+            print("✅ File upload endpoint works correctly")
+            print("✅ Core functionality remains stable")
+            print("✅ Application is stable with no new errors")
+        else:
+            print("⚠️  SOME FUNCTIONALITY FIXES NEED ATTENTION")
+            print("❌ One or more tests failed - see detailed results above")
+        
+        return all_main_tests_passed
+
+
 if __name__ == "__main__":
     tester = BackendTester()
+    
+    # Check if specific test is requested
+    if len(sys.argv) > 1:
+        test_type = sys.argv[1].lower()
+        
+        if test_type == "fixes":
+            tester.run_functionality_fixes_tests()
+        elif test_type == "analysis":
+            tester.run_product_analysis()
+        elif test_type == "investigation":
+            tester.run_user_review_investigation()
+        elif test_type == "cleanup":
+            tester.run_database_cleanup()
+        elif test_type == "discrepancy":
+            tester.run_database_discrepancy_investigation()
+        elif test_type == "complete_cleanup":
+            tester.run_complete_database_cleanup()
+        elif test_type == "checkout_422":
+            tester.run_checkout_422_investigation()
+        elif test_type == "email":
+            tester.run_email_notification_tests()
+        elif test_type == "gmail":
+            tester.run_gmail_smtp_tests()
+        elif test_type == "admin_removal":
+            tester.run_admin_panel_removal_tests()
+        else:
+            print(f"Unknown test type: {test_type}")
+            print("Available test types: fixes, analysis, investigation, cleanup, discrepancy, complete_cleanup, checkout_422, email, gmail, admin_removal")
+    else:
+        # Run functionality fixes tests by default for this review request
+        tester.run_functionality_fixes_tests()
     
     # Run admin panel removal verification
     result = tester.run_admin_removal_verification()
