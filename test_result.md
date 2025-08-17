@@ -438,6 +438,21 @@ test_plan:
         agent: "testing"
         comment: "✅ PASSED - Database configuration verification completed successfully. Backend is confirmed to be using 'mock_test123' database with proper connection status. Database info endpoint returns correct database name 'mock_test123' with 12 products, 6 categories, 0 orders. Products and categories endpoints return data consistent with database info counts. All database configuration tests passed (19/19 tests successful)."
 
+  - task: "Checkout 422 Error Investigation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "User reported 422 error when clicking 'Place order' button during checkout. User suspected it was due to missing image upload validation. Investigation needed to identify the actual cause of the 422 error and test order creation process."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED - Checkout 422 error investigation completed successfully. FINDINGS: ❌ User's suspicion INCORRECT - The 422 error is NOT caused by missing image upload validation. ✅ ROOT CAUSE IDENTIFIED: The 422 error occurs when the required 'origin_url' field is missing from the order creation payload. ✅ VALIDATION TESTING RESULTS: 1) Order creation WITHOUT image upload: SUCCESS (Status 200) - Image upload is NOT required, 2) Order creation WITH image upload: SUCCESS (Status 200), 3) Checkout session creation WITHOUT image upload: SUCCESS (Status 200) - Stripe integration works without images, 4) Missing origin_url field: CAUSES 422 ERROR - This is the actual cause. CONCLUSION: The backend does NOT require image uploads for order creation. The 422 error is caused by missing required fields in the request payload, specifically 'origin_url'. The user's assumption about mandatory image validation is incorrect."
+
   - task: "Database Seeding Investigation - User Review Request"
     implemented: true
     working: false
