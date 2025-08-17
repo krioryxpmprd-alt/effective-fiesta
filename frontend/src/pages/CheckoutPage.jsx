@@ -300,19 +300,21 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
                   </div>
 
                   <Button 
-                    className="w-full bg-[rgb(255,113,48)] hover:bg-[rgb(235,93,28)] text-white"
-                    onClick={() => {
-                      if (validateShippingForm()) {
-                        setCurrentStep('payment');
-                      } else {
-                        toast({
-                          title: "Please fill all required fields",
-                          variant: "destructive"
-                        });
-                      }
-                    }}
+                    onClick={handlePlaceOrder}
+                    disabled={isProcessing}
+                    className="w-full bg-[rgb(255,113,48)] hover:bg-[rgb(230,90,30)] text-white py-3"
                   >
-                    Continue to Payment
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="mr-2 h-4 w-4" />
+                        Continue to Payment
+                      </>
+                    )}
                   </Button>
                 </CardContent>
               </Card>
