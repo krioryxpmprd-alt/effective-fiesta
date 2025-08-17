@@ -167,6 +167,7 @@ def get_database() -> Database:
     global db
     if db is None:
         mongo_url = os.environ.get('MONGO_URL')
-        db_name = os.environ.get('DB_NAME', 'petstore')
+        db_name = os.environ.get('DB_NAME', 'mock_test123')  # Default to mock_test123
+        logger.info(f"Connecting to MongoDB: {mongo_url} -> database: {db_name}")
         db = Database(mongo_url, db_name)
     return db
