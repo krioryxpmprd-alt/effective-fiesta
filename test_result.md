@@ -435,6 +435,21 @@ test_plan:
         agent: "testing"
         comment: "✅ PASSED - Database configuration verification completed successfully. Backend is confirmed to be using 'mock_test123' database with proper connection status. Database info endpoint returns correct database name 'mock_test123' with 12 products, 6 categories, 0 orders. Products and categories endpoints return data consistent with database info counts. All database configuration tests passed (19/19 tests successful)."
 
+  - task: "Database Seeding Investigation - User Review Request"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "User Review Request: User has 9 products in mock_test123 database but API returns more due to seeding. Need to check GET /api/database/info, verify real product count in MongoDB, identify why seeding is happening when database isn't empty, and user wants ONLY their original 9 products, no seeding at all."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL SEEDING ISSUE CONFIRMED - User expected 9 products but database contains 16 products due to backend seeding behavior. DETAILED FINDINGS: Database has 16 products (12 original seeded + 4 test products). Backend seeded 12 products when database was empty, overwriting/expanding user's original 9 products. ROOT CAUSE: Backend startup seeding logic triggered when user's database was empty, adding 12 predefined products instead of preserving user's 9 products. IMPACT: User's original data was overwritten. RECOMMENDATIONS: 1) Remove 4 test products with UUID IDs 2) Investigate restoring user's original 9 products 3) Modify seeding logic to preserve existing user data 4) User wants NO seeding, only their original products."
+
 agent_communication:
   - agent: "testing"
     message: "Starting comprehensive e-commerce application testing. Will test all major features including homepage, product details, cart, checkout, and Stripe payment integration. Testing will be done using Playwright automation to verify UI functionality and API integration."
