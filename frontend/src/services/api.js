@@ -87,22 +87,6 @@ export const apiService = {
     return response.data;
   },
 
-  // Admin endpoints
-  async createProduct(productData) {
-    const response = await apiClient.post('/admin/products', productData);
-    return response.data;
-  },
-
-  async updateProduct(productId, productData) {
-    const response = await apiClient.put(`/admin/products/${productId}`, productData);
-    return response.data;
-  },
-
-  async deleteProduct(productId) {
-    const response = await apiClient.delete(`/admin/products/${productId}`);
-    return response.data;
-  },
-
   // Generic HTTP methods for direct API calls
   get: apiClient.get.bind(apiClient),
   post: apiClient.post.bind(apiClient),
