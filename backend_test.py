@@ -1226,11 +1226,18 @@ class BackendTester:
 
 if __name__ == "__main__":
     tester = BackendTester()
-    success = tester.run_all_tests()
     
-    if success:
-        print("🎉 All backend API tests passed!")
+    # Run the specific product analysis as requested in the review
+    print("🎯 RUNNING PRODUCT DISCREPANCY ANALYSIS AS REQUESTED")
+    print("=" * 60)
+    analysis_result = tester.run_product_analysis()
+    
+    if analysis_result:
+        print("\n" + "🎯" * 20)
+        print("REVIEW REQUEST COMPLETED")
+        print("🎯" * 20)
+        print("✅ Product analysis complete - see results above")
         sys.exit(0)
     else:
-        print("⚠️  Some tests failed. Check the details above.")
+        print("❌ Product analysis failed")
         sys.exit(1)
