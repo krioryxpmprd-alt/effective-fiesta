@@ -110,6 +110,8 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
     }
 
     // Validate that user has uploaded required number of images
+    // COMMENTED OUT: Temporarily disabled image requirement for testing
+    /*
     if (customization.uploadedImages.length !== quantity) {
       toast({
         title: "Upload required pet photos",
@@ -118,6 +120,7 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
       });
       return;
     }
+    */
 
     const cartItem = {
       ...transformedProduct,
