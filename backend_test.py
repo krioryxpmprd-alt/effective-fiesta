@@ -1170,24 +1170,28 @@ class BackendTester:
     def test_email_service_initialization(self):
         """Test if email service is properly initialized and logs warning about missing SendGrid API key"""
         try:
-            # Check backend logs for email service initialization
-            # Since we can't directly access logs, we'll test the behavior by checking the environment
-            
             # Test that the email service endpoint exists and responds appropriately
             # We'll create a test order to trigger email notification
             test_order_data = {
                 "customer_info": {
-                    "full_name": "John Doe",
+                    "first_name": "John",
+                    "last_name": "Doe",
                     "email": "john.doe@example.com",
-                    "phone": "555-0123"
+                    "phone": "555-0123",
+                    "shipping_address": {
+                        "street": "123 Pet Street",
+                        "city": "Pet City",
+                        "state": "CA",
+                        "zip_code": "90210",
+                        "country": "US"
+                    }
                 },
                 "items": [
                     {
                         "product_id": "1",
                         "name": "Test Pet Shirt",
+                        "price": 24.99,
                         "quantity": 1,
-                        "unit_price": 24.99,
-                        "total_price": 24.99,
                         "customization": {
                             "text": "My Pet Buddy",
                             "font": "Arial",
@@ -1200,16 +1204,10 @@ class BackendTester:
                     "subtotal": 24.99,
                     "tax": 2.00,
                     "shipping": 5.99,
+                    "discount": 0.0,
                     "total": 32.98
                 },
-                "shipping_address": {
-                    "full_name": "John Doe",
-                    "address_line_1": "123 Pet Street",
-                    "city": "Pet City",
-                    "state": "CA",
-                    "zip_code": "90210",
-                    "country": "US"
-                }
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
             }
             
             # Try to create an order (this should trigger email notification in background)
@@ -1224,7 +1222,7 @@ class BackendTester:
                 self.log_test(
                     "Email Service Initialization Test", 
                     True, 
-                    f"Order created successfully (ID: {order.get('id', 'N/A')}). Email service should log warning about missing SENDGRID_API_KEY and skip email notification gracefully."
+                    f"Order created successfully (ID: {order.get('order_number', 'N/A')}). Email service should log warning about missing SENDGRID_API_KEY and skip email notification gracefully."
                 )
                 return order
             else:
@@ -1246,17 +1244,24 @@ class BackendTester:
             checkout_data = {
                 "order_data": {
                     "customer_info": {
-                        "full_name": "Jane Smith",
+                        "first_name": "Jane",
+                        "last_name": "Smith",
                         "email": "jane.smith@example.com",
-                        "phone": "555-0456"
+                        "phone": "555-0456",
+                        "shipping_address": {
+                            "street": "456 Dog Avenue",
+                            "city": "Dogtown",
+                            "state": "NY",
+                            "zip_code": "10001",
+                            "country": "US"
+                        }
                     },
                     "items": [
                         {
                             "product_id": "2",
                             "name": "Premium Pet Hoodie",
+                            "price": 39.99,
                             "quantity": 1,
-                            "unit_price": 39.99,
-                            "total_price": 39.99,
                             "customization": {
                                 "text": "Fluffy the Dog",
                                 "font": "Comic Sans",
@@ -1269,16 +1274,10 @@ class BackendTester:
                         "subtotal": 39.99,
                         "tax": 3.20,
                         "shipping": 7.99,
+                        "discount": 0.0,
                         "total": 51.18
                     },
-                    "shipping_address": {
-                        "full_name": "Jane Smith",
-                        "address_line_1": "456 Dog Avenue",
-                        "city": "Dogtown",
-                        "state": "NY",
-                        "zip_code": "10001",
-                        "country": "US"
-                    }
+                    "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
                 },
                 "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
             }
@@ -1322,17 +1321,25 @@ class BackendTester:
             
             comprehensive_order_data = {
                 "customer_info": {
-                    "full_name": "Alex Johnson",
+                    "first_name": "Alex",
+                    "last_name": "Johnson",
                     "email": "alex.johnson@example.com",
-                    "phone": "555-0789"
+                    "phone": "555-0789",
+                    "shipping_address": {
+                        "street": "789 Pet Paradise Lane",
+                        "apartment": "Apt 4B",
+                        "city": "Pet Haven",
+                        "state": "FL",
+                        "zip_code": "33101",
+                        "country": "US"
+                    }
                 },
                 "items": [
                     {
                         "product_id": "3",
                         "name": "Custom Pet Necklace",
+                        "price": 34.99,
                         "quantity": 2,
-                        "unit_price": 34.99,
-                        "total_price": 69.98,
                         "customization": {
                             "text": "Buddy & Max",
                             "font": "Times New Roman",
@@ -1344,9 +1351,8 @@ class BackendTester:
                     {
                         "product_id": "4",
                         "name": "Pet Phone Case",
+                        "price": 24.99,
                         "quantity": 1,
-                        "unit_price": 24.99,
-                        "total_price": 24.99,
                         "customization": {
                             "text": "My Best Friend",
                             "font": "Arial",
@@ -1359,17 +1365,10 @@ class BackendTester:
                     "subtotal": 94.97,
                     "tax": 7.60,
                     "shipping": 9.99,
+                    "discount": 0.0,
                     "total": 112.56
                 },
-                "shipping_address": {
-                    "full_name": "Alex Johnson",
-                    "address_line_1": "789 Pet Paradise Lane",
-                    "address_line_2": "Apt 4B",
-                    "city": "Pet Haven",
-                    "state": "FL",
-                    "zip_code": "33101",
-                    "country": "US"
-                }
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
             }
             
             # Create order with comprehensive data
@@ -1381,10 +1380,10 @@ class BackendTester:
             
             if response.status_code == 200:
                 order = response.json()
-                order_id = order.get('id', 'N/A')
+                order_id = order.get('order_number', 'N/A')
                 
                 # Verify all required fields are present for email generation
-                required_fields = ['customer_info', 'items', 'pricing', 'shipping_address']
+                required_fields = ['customer_info', 'items', 'pricing']
                 missing_fields = []
                 
                 for field in required_fields:
@@ -1403,7 +1402,7 @@ class BackendTester:
                         self.log_test(
                             "Email HTML Content Creation Test", 
                             True, 
-                            f"Order {order_id} created with all required fields for email HTML generation: customer info, items with customization, pricing, and shipping address. Email service would create proper HTML content with order details."
+                            f"Order {order_id} created with all required fields for email HTML generation: customer info, items with customization, and pricing. Email service would create proper HTML content with order details."
                         )
                     else:
                         self.log_test(
@@ -1438,17 +1437,24 @@ class BackendTester:
             test_checkout_data = {
                 "order_data": {
                     "customer_info": {
-                        "full_name": "Test Customer",
+                        "first_name": "Test",
+                        "last_name": "Customer",
                         "email": "krioryxpmprd@gmail.com",  # Using the target email from review
-                        "phone": "555-TEST"
+                        "phone": "555-TEST",
+                        "shipping_address": {
+                            "street": "123 Test Street",
+                            "city": "Test City",
+                            "state": "CA",
+                            "zip_code": "90210",
+                            "country": "US"
+                        }
                     },
                     "items": [
                         {
                             "product_id": "1",
                             "name": "Email Test Product",
+                            "price": 19.99,
                             "quantity": 1,
-                            "unit_price": 19.99,
-                            "total_price": 19.99,
                             "customization": {
                                 "text": "Email Test",
                                 "font": "Arial",
@@ -1461,16 +1467,10 @@ class BackendTester:
                         "subtotal": 19.99,
                         "tax": 1.60,
                         "shipping": 4.99,
+                        "discount": 0.0,
                         "total": 26.58
                     },
-                    "shipping_address": {
-                        "full_name": "Test Customer",
-                        "address_line_1": "123 Test Street",
-                        "city": "Test City",
-                        "state": "CA",
-                        "zip_code": "90210",
-                        "country": "US"
-                    }
+                    "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
                 },
                 "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
             }
