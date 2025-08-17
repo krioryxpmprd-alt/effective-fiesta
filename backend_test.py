@@ -1034,6 +1034,139 @@ class BackendTester:
         print(f"📊 Final product count: {updated_count}")
         return True
 
+    def analyze_product_discrepancy(self):
+        """Analyze product discrepancy to identify which products should be removed"""
+        print("\n🔍 PRODUCT DISCREPANCY ANALYSIS")
+        print("=" * 60)
+        
+        try:
+            # Get all products
+            response = self.session.get(f"{self.base_url}/products")
+            
+            if response.status_code == 200:
+                products = response.json()
+                total_count = len(products)
+                
+                print(f"📊 TOTAL PRODUCTS FOUND: {total_count}")
+                print("-" * 60)
+                
+                # Categorize products by ID type
+                numbered_ids = []  # Original products (1, 2, 3, etc.)
+                uuid_ids = []      # Test products (UUID format)
+                
+                for product in products:
+                    product_id = product.get('product_id', '')
+                    product_name = product.get('name', 'Unknown')
+                    product_price = product.get('price', 0)
+                    
+                    # Check if ID is numeric (original) or UUID (test)
+                    try:
+                        # Try to convert to int - if successful, it's a numbered ID
+                        int(product_id)
+                        numbered_ids.append({
+                            'id': product_id,
+                            'name': product_name,
+                            'price': product_price,
+                            'type': 'ORIGINAL'
+                        })
+                    except ValueError:
+                        # If conversion fails, it's likely a UUID
+                        uuid_ids.append({
+                            'id': product_id,
+                            'name': product_name,
+                            'price': product_price,
+                            'type': 'TEST'
+                        })
+                
+                # Display original products
+                print(f"🟢 ORIGINAL PRODUCTS (Numbered IDs): {len(numbered_ids)}")
+                print("-" * 40)
+                for i, product in enumerate(numbered_ids, 1):
+                    print(f"{i:2d}. ID: {product['id']:>3} | {product['name']:<30} | ${product['price']:>6.2f}")
+                
+                print()
+                
+                # Display test products
+                print(f"🔴 TEST PRODUCTS (UUID IDs): {len(uuid_ids)}")
+                print("-" * 40)
+                for i, product in enumerate(uuid_ids, 1):
+                    print(f"{i:2d}. ID: {product['id'][:8]}... | {product['name']:<30} | ${product['price']:>6.2f}")
+                
+                print()
+                print("=" * 60)
+                print("📋 CLEANUP RECOMMENDATION")
+                print("=" * 60)
+                
+                if len(uuid_ids) > 0:
+                    print(f"⚠️  FOUND {len(uuid_ids)} TEST PRODUCTS THAT SHOULD BE REMOVED:")
+                    print()
+                    for product in uuid_ids:
+                        print(f"   🗑️  DELETE: {product['name']} (ID: {product['id'][:8]}...)")
+                    
+                    print()
+                    print(f"✅ KEEP {len(numbered_ids)} ORIGINAL PRODUCTS (IDs 1-{len(numbered_ids)})")
+                    print()
+                    print("🎯 CLEANUP PLAN:")
+                    print("   1. Use DELETE /api/admin/products/{product_id} for each UUID-based product")
+                    print("   2. Keep all numbered ID products (user's original data)")
+                    print(f"   3. Final result: {len(numbered_ids)} products (user's original data)")
+                else:
+                    print("✅ NO TEST PRODUCTS FOUND - All products appear to be original")
+                
+                # Log the test result
+                self.log_test(
+                    "Product Discrepancy Analysis", 
+                    True, 
+                    f"Found {total_count} total products: {len(numbered_ids)} original (numbered IDs), {len(uuid_ids)} test products (UUID IDs)"
+                )
+                
+                return {
+                    'total_products': total_count,
+                    'original_products': numbered_ids,
+                    'test_products': uuid_ids
+                }
+                
+            else:
+                self.log_test(
+                    "Product Discrepancy Analysis", 
+                    False, 
+                    f"Failed to get products: HTTP {response.status_code}"
+                )
+                return None
+                
+        except Exception as e:
+            self.log_test("Product Discrepancy Analysis", False, f"Exception: {str(e)}")
+            return None
+
+    def run_product_analysis(self):
+        """Run product discrepancy analysis as requested in review"""
+        print("=" * 60)
+        print("PRODUCT DISCREPANCY ANALYSIS - IDENTIFYING PRODUCTS TO REMOVE")
+        print("=" * 60)
+        print(f"Testing backend URL: {self.base_url}")
+        print()
+        
+        # Run the product discrepancy analysis
+        analysis_result = self.analyze_product_discrepancy()
+        
+        if analysis_result:
+            print("\n" + "=" * 60)
+            print("ANALYSIS COMPLETE")
+            print("=" * 60)
+            
+            total = analysis_result['total_products']
+            original = len(analysis_result['original_products'])
+            test = len(analysis_result['test_products'])
+            
+            print(f"📊 Summary: {total} total products ({original} original + {test} test)")
+            
+            if test > 0:
+                print(f"🎯 Action Required: Remove {test} test products to clean up database")
+            else:
+                print("✅ No cleanup needed - all products appear to be original")
+        
+        return analysis_result
+
     def run_all_tests(self):
         """Run all API tests"""
         print("=" * 60)
