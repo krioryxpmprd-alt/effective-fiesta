@@ -2301,6 +2301,547 @@ class BackendTester:
         
         return final_products == 0
 
+    def test_checkout_422_error_investigation(self):
+        """Investigate the 422 error during checkout process"""
+        print("\n🔍 CHECKOUT 422 ERROR INVESTIGATION")
+        print("=" * 60)
+        print("User Issue: Getting 422 error when clicking 'Place order' button")
+        print("Investigation: Test exact checkout flow to reproduce and debug the error")
+        print("-" * 60)
+        
+        # Test 1: Create order WITHOUT image upload (should work according to previous findings)
+        try:
+            print("\n🧪 TEST 1: Order Creation WITHOUT Image Upload")
+            print("-" * 50)
+            
+            order_data = {
+                "customer_info": {
+                    "first_name": "John",
+                    "last_name": "Doe",
+                    "email": "john.doe@example.com",
+                    "phone": "+1234567890",
+                    "shipping_address": {
+                        "street": "123 Main St",
+                        "city": "Anytown",
+                        "state": "CA",
+                        "zip_code": "12345",
+                        "country": "US"
+                    }
+                },
+                "items": [
+                    {
+                        "product_id": "1",
+                        "name": "Custom Pet Shirt",
+                        "price": 24.99,
+                        "quantity": 1,
+                        "customization": {
+                            "text": "My Pet Buddy",
+                            "font": "Arial",
+                            "size": "M",
+                            "color": "Blue"
+                        }
+                    }
+                ],
+                "pricing": {
+                    "subtotal": 24.99,
+                    "shipping": 5.99,
+                    "tax": 2.48,
+                    "discount": 0.0,
+                    "total": 33.46
+                }
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/orders",
+                json=order_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                order = response.json()
+                print(f"✅ Order creation SUCCESS: Order #{order.get('order_number')}")
+                self.log_test(
+                    "Order Creation WITHOUT Image Upload", 
+                    True, 
+                    f"Successfully created order {order.get('order_number')} without image upload"
+                )
+            else:
+                print(f"❌ Order creation FAILED: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Order Creation WITHOUT Image Upload", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during order creation: {str(e)}")
+            self.log_test("Order Creation WITHOUT Image Upload", False, f"Exception: {str(e)}")
+        
+        # Test 2: Create order WITH image upload
+        try:
+            print("\n🧪 TEST 2: Order Creation WITH Image Upload")
+            print("-" * 50)
+            
+            order_data_with_image = {
+                "customer_info": {
+                    "first_name": "Jane",
+                    "last_name": "Smith",
+                    "email": "jane.smith@example.com",
+                    "phone": "+1234567891",
+                    "shipping_address": {
+                        "street": "456 Oak Ave",
+                        "city": "Somewhere",
+                        "state": "NY",
+                        "zip_code": "67890",
+                        "country": "US"
+                    }
+                },
+                "items": [
+                    {
+                        "product_id": "2",
+                        "name": "Custom Pet Hoodie",
+                        "price": 39.99,
+                        "quantity": 1,
+                        "customization": {
+                            "text": "Fluffy the Dog",
+                            "font": "Comic Sans",
+                            "size": "L",
+                            "color": "Red",
+                            "uploaded_image_url": "https://example.com/pet-photo.jpg"
+                        }
+                    }
+                ],
+                "pricing": {
+                    "subtotal": 39.99,
+                    "shipping": 5.99,
+                    "tax": 3.68,
+                    "discount": 0.0,
+                    "total": 49.66
+                }
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/orders",
+                json=order_data_with_image,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                order = response.json()
+                print(f"✅ Order creation SUCCESS: Order #{order.get('order_number')}")
+                self.log_test(
+                    "Order Creation WITH Image Upload", 
+                    True, 
+                    f"Successfully created order {order.get('order_number')} with image upload"
+                )
+            else:
+                print(f"❌ Order creation FAILED: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Order Creation WITH Image Upload", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during order creation with image: {str(e)}")
+            self.log_test("Order Creation WITH Image Upload", False, f"Exception: {str(e)}")
+        
+        # Test 3: Test checkout session creation WITHOUT image upload
+        try:
+            print("\n🧪 TEST 3: Checkout Session Creation WITHOUT Image Upload")
+            print("-" * 50)
+            
+            checkout_data = {
+                "order_data": {
+                    "customer_info": {
+                        "first_name": "Bob",
+                        "last_name": "Wilson",
+                        "email": "bob.wilson@example.com",
+                        "phone": "+1234567892",
+                        "shipping_address": {
+                            "street": "789 Pine St",
+                            "city": "Testville",
+                            "state": "TX",
+                            "zip_code": "54321",
+                            "country": "US"
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "3",
+                            "name": "Pet Necklace",
+                            "price": 34.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "Buddy",
+                                "font": "Times New Roman",
+                                "size": "One Size",
+                                "color": "Gold"
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 34.99,
+                        "shipping": 5.99,
+                        "tax": 3.28,
+                        "discount": 0.0,
+                        "total": 44.26
+                    },
+                    "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=checkout_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                checkout_session = response.json()
+                print(f"✅ Checkout session SUCCESS: Session ID {checkout_session.get('session_id', 'N/A')}")
+                print(f"   Checkout URL: {checkout_session.get('checkout_url', 'N/A')}")
+                self.log_test(
+                    "Checkout Session Creation WITHOUT Image Upload", 
+                    True, 
+                    f"Successfully created checkout session without image upload"
+                )
+            else:
+                print(f"❌ Checkout session FAILED: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Checkout Session Creation WITHOUT Image Upload", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during checkout session creation: {str(e)}")
+            self.log_test("Checkout Session Creation WITHOUT Image Upload", False, f"Exception: {str(e)}")
+        
+        # Test 4: Test missing origin_url field (suspected cause of 422 error)
+        try:
+            print("\n🧪 TEST 4: Checkout WITHOUT origin_url (Expected to cause 422)")
+            print("-" * 50)
+            
+            checkout_data_no_origin = {
+                "order_data": {
+                    "customer_info": {
+                        "first_name": "Alice",
+                        "last_name": "Brown",
+                        "email": "alice.brown@example.com",
+                        "phone": "+1234567893",
+                        "shipping_address": {
+                            "street": "321 Elm St",
+                            "city": "Nowhere",
+                            "state": "FL",
+                            "zip_code": "98765",
+                            "country": "US"
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "4",
+                            "name": "Pet Phone Case",
+                            "price": 24.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "Max",
+                                "font": "Helvetica",
+                                "size": "Standard",
+                                "color": "Black"
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 24.99,
+                        "shipping": 5.99,
+                        "tax": 2.48,
+                        "discount": 0.0,
+                        "total": 33.46
+                    }
+                    # Missing origin_url field intentionally
+                }
+                # Missing origin_url field at top level too
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=checkout_data_no_origin,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 422:
+                print(f"✅ Expected 422 error CONFIRMED: Missing origin_url causes 422")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Missing origin_url Field Test", 
+                    True, 
+                    f"Confirmed: Missing origin_url causes 422 error as expected"
+                )
+            elif response.status_code == 200:
+                print(f"⚠️  Unexpected SUCCESS: Expected 422 but got 200")
+                print(f"   This suggests origin_url might not be the issue")
+                self.log_test(
+                    "Missing origin_url Field Test", 
+                    False, 
+                    f"Expected 422 error but got 200 - origin_url might not be required"
+                )
+            else:
+                print(f"❌ Unexpected error: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Missing origin_url Field Test", 
+                    False, 
+                    f"Unexpected HTTP {response.status_code}: {response.text}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during missing origin_url test: {str(e)}")
+            self.log_test("Missing origin_url Field Test", False, f"Exception: {str(e)}")
+        
+        # Test 5: Test missing customer_info (another potential cause)
+        try:
+            print("\n🧪 TEST 5: Checkout WITHOUT customer_info (Expected to cause 422)")
+            print("-" * 50)
+            
+            checkout_data_no_customer = {
+                "order_data": {
+                    # Missing customer_info field intentionally
+                    "items": [
+                        {
+                            "product_id": "5",
+                            "name": "Pet Collar",
+                            "price": 15.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "Rover",
+                                "font": "Arial",
+                                "size": "M",
+                                "color": "Brown"
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 15.99,
+                        "shipping": 5.99,
+                        "tax": 1.76,
+                        "discount": 0.0,
+                        "total": 23.74
+                    },
+                    "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=checkout_data_no_customer,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 422:
+                print(f"✅ Expected 422 error CONFIRMED: Missing customer_info causes 422")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Missing customer_info Field Test", 
+                    True, 
+                    f"Confirmed: Missing customer_info causes 422 error"
+                )
+            else:
+                print(f"❌ Unexpected response: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Missing customer_info Field Test", 
+                    False, 
+                    f"Expected 422 but got {response.status_code}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during missing customer_info test: {str(e)}")
+            self.log_test("Missing customer_info Field Test", False, f"Exception: {str(e)}")
+        
+        # Test 6: Test missing pricing (another potential cause)
+        try:
+            print("\n🧪 TEST 6: Checkout WITHOUT pricing (Expected to cause 422)")
+            print("-" * 50)
+            
+            checkout_data_no_pricing = {
+                "order_data": {
+                    "customer_info": {
+                        "first_name": "Charlie",
+                        "last_name": "Davis",
+                        "email": "charlie.davis@example.com",
+                        "phone": "+1234567894",
+                        "shipping_address": {
+                            "street": "654 Maple Ave",
+                            "city": "Testburg",
+                            "state": "WA",
+                            "zip_code": "13579",
+                            "country": "US"
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "6",
+                            "name": "Pet Bandana",
+                            "price": 12.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "Princess",
+                                "font": "Script",
+                                "size": "S",
+                                "color": "Pink"
+                            }
+                        }
+                    ],
+                    # Missing pricing field intentionally
+                    "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=checkout_data_no_pricing,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 422:
+                print(f"✅ Expected 422 error CONFIRMED: Missing pricing causes 422")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Missing pricing Field Test", 
+                    True, 
+                    f"Confirmed: Missing pricing causes 422 error"
+                )
+            else:
+                print(f"❌ Unexpected response: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Missing pricing Field Test", 
+                    False, 
+                    f"Expected 422 but got {response.status_code}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during missing pricing test: {str(e)}")
+            self.log_test("Missing pricing Field Test", False, f"Exception: {str(e)}")
+        
+        # Test 7: Test invalid email format
+        try:
+            print("\n🧪 TEST 7: Checkout WITH invalid email format")
+            print("-" * 50)
+            
+            checkout_data_invalid_email = {
+                "order_data": {
+                    "customer_info": {
+                        "first_name": "David",
+                        "last_name": "Miller",
+                        "email": "invalid-email-format",  # Invalid email
+                        "phone": "+1234567895",
+                        "shipping_address": {
+                            "street": "987 Cedar Ln",
+                            "city": "Testtown",
+                            "state": "OR",
+                            "zip_code": "24680",
+                            "country": "US"
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "7",
+                            "name": "Pet Toy",
+                            "price": 9.99,
+                            "quantity": 1,
+                            "customization": {
+                                "text": "Lucky",
+                                "font": "Bold",
+                                "size": "One Size",
+                                "color": "Yellow"
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 9.99,
+                        "shipping": 5.99,
+                        "tax": 1.28,
+                        "discount": 0.0,
+                        "total": 17.26
+                    },
+                    "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/payment/create-checkout",
+                json=checkout_data_invalid_email,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 422:
+                print(f"✅ Email validation working: Invalid email causes 422")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Invalid Email Format Test", 
+                    True, 
+                    f"Email validation working: Invalid email causes 422"
+                )
+            elif response.status_code == 200:
+                print(f"⚠️  No email validation: Invalid email accepted")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Invalid Email Format Test", 
+                    True, 
+                    f"No email validation - invalid email accepted (this is acceptable)"
+                )
+            else:
+                print(f"❌ Unexpected response: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                self.log_test(
+                    "Invalid Email Format Test", 
+                    False, 
+                    f"Unexpected HTTP {response.status_code}: {response.text}"
+                )
+                
+        except Exception as e:
+            print(f"❌ Exception during invalid email test: {str(e)}")
+            self.log_test("Invalid Email Format Test", False, f"Exception: {str(e)}")
+        
+        print("\n" + "=" * 60)
+        print("CHECKOUT 422 ERROR INVESTIGATION SUMMARY")
+        print("=" * 60)
+        
+        return True
+
+    def run_checkout_422_investigation(self):
+        """Run the specific checkout 422 error investigation requested by user"""
+        print("=" * 80)
+        print("CHECKOUT 422 ERROR INVESTIGATION")
+        print("=" * 80)
+        print("User Issue: Still getting 422 error during checkout even after removing image validation")
+        print("Tasks:")
+        print("1. Test exact checkout flow with sample order to reproduce 422 error")
+        print("2. Check what frontend sends vs what backend expects")
+        print("3. Look at detailed error response from 422 to see which field validation fails")
+        print("4. Test /api/payment/create-checkout endpoint with different payloads")
+        print("5. Check if there are missing required fields in CheckoutRequest model")
+        print("=" * 80)
+        print()
+        
+        # Run the investigation
+        investigation_result = self.test_checkout_422_error_investigation()
+        
+        print("\n" + "=" * 80)
+        print("INVESTIGATION COMPLETE")
+        print("=" * 80)
+        
+        return investigation_result
+
 if __name__ == "__main__":
     tester = BackendTester()
     
