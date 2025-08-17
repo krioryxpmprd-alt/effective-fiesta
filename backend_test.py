@@ -1949,6 +1949,358 @@ class BackendTester:
         
         return cleanup_result
 
+    def delete_all_products(self):
+        """Delete ALL products from the database using admin DELETE endpoints"""
+        print("\n🗑️  DELETING ALL PRODUCTS FROM DATABASE")
+        print("=" * 60)
+        
+        try:
+            # Step 1: Get all products
+            response = self.session.get(f"{self.base_url}/products")
+            
+            if response.status_code == 200:
+                products = response.json()
+                total_products = len(products)
+                
+                print(f"📊 Found {total_products} products to delete")
+                
+                if total_products == 0:
+                    self.log_test(
+                        "Delete All Products", 
+                        True, 
+                        "No products found - database already empty"
+                    )
+                    return True
+                
+                # Step 2: Delete each product
+                deleted_count = 0
+                failed_deletions = []
+                
+                for i, product in enumerate(products, 1):
+                    product_id = product.get('product_id', '')
+                    product_name = product.get('name', 'Unknown')
+                    
+                    print(f"   Deleting {i}/{total_products}: {product_name} (ID: {product_id})")
+                    
+                    try:
+                        delete_response = self.session.delete(f"{self.base_url}/admin/products/{product_id}")
+                        
+                        if delete_response.status_code == 200:
+                            deleted_count += 1
+                            print(f"   ✅ Deleted: {product_name}")
+                        else:
+                            failed_deletions.append({
+                                'id': product_id,
+                                'name': product_name,
+                                'error': f"HTTP {delete_response.status_code}: {delete_response.text}"
+                            })
+                            print(f"   ❌ Failed: {product_name} - HTTP {delete_response.status_code}")
+                    except Exception as e:
+                        failed_deletions.append({
+                            'id': product_id,
+                            'name': product_name,
+                            'error': f"Exception: {str(e)}"
+                        })
+                        print(f"   ❌ Failed: {product_name} - Exception: {str(e)}")
+                
+                # Step 3: Verify deletion
+                verification_response = self.session.get(f"{self.base_url}/products")
+                if verification_response.status_code == 200:
+                    remaining_products = verification_response.json()
+                    remaining_count = len(remaining_products)
+                    
+                    print(f"\n📊 DELETION RESULTS:")
+                    print(f"   Products before deletion: {total_products}")
+                    print(f"   Successfully deleted: {deleted_count}")
+                    print(f"   Failed deletions: {len(failed_deletions)}")
+                    print(f"   Products remaining: {remaining_count}")
+                    
+                    if remaining_count == 0:
+                        self.log_test(
+                            "Delete All Products", 
+                            True, 
+                            f"Successfully deleted all {deleted_count} products. Database is now empty."
+                        )
+                        return True
+                    else:
+                        self.log_test(
+                            "Delete All Products", 
+                            False, 
+                            f"Deleted {deleted_count}/{total_products} products. {remaining_count} products still remain."
+                        )
+                        
+                        # Show remaining products
+                        print(f"\n⚠️  REMAINING PRODUCTS:")
+                        for product in remaining_products:
+                            print(f"   - {product.get('name', 'Unknown')} (ID: {product.get('product_id', 'N/A')})")
+                        
+                        return False
+                else:
+                    self.log_test(
+                        "Delete All Products", 
+                        False, 
+                        f"Could not verify deletion - HTTP {verification_response.status_code}"
+                    )
+                    return False
+                    
+            else:
+                self.log_test(
+                    "Delete All Products", 
+                    False, 
+                    f"Failed to get products list: HTTP {response.status_code}: {response.text}"
+                )
+                return False
+                
+        except Exception as e:
+            self.log_test("Delete All Products", False, f"Exception: {str(e)}")
+            return False
+
+    def delete_all_categories(self):
+        """Delete ALL categories from the database"""
+        print("\n🗑️  ATTEMPTING TO DELETE ALL CATEGORIES")
+        print("=" * 60)
+        
+        try:
+            # Step 1: Get all categories
+            response = self.session.get(f"{self.base_url}/categories")
+            
+            if response.status_code == 200:
+                categories = response.json()
+                total_categories = len(categories)
+                
+                print(f"📊 Found {total_categories} categories")
+                
+                if total_categories == 0:
+                    self.log_test(
+                        "Delete All Categories", 
+                        True, 
+                        "No categories found - already empty"
+                    )
+                    return True
+                
+                # Note: Check if there's a DELETE endpoint for categories
+                # Based on the server.py code, there's no DELETE endpoint for categories
+                # Categories are typically managed through seeding
+                
+                print("⚠️  NOTE: No DELETE endpoint found for categories in the API")
+                print("   Categories are typically managed through database seeding")
+                print("   Categories found:")
+                
+                for i, category in enumerate(categories, 1):
+                    category_name = category.get('name', 'Unknown')
+                    category_id = category.get('category_id', category.get('id', 'N/A'))
+                    print(f"   {i}. {category_name} (ID: {category_id})")
+                
+                self.log_test(
+                    "Delete All Categories", 
+                    True, 
+                    f"Found {total_categories} categories. No DELETE endpoint available - categories managed through seeding."
+                )
+                
+                return True
+                    
+            else:
+                self.log_test(
+                    "Delete All Categories", 
+                    False, 
+                    f"Failed to get categories list: HTTP {response.status_code}: {response.text}"
+                )
+                return False
+                
+        except Exception as e:
+            self.log_test("Delete All Categories", False, f"Exception: {str(e)}")
+            return False
+
+    def check_database_after_cleanup(self):
+        """Check what remains in the database after cleanup"""
+        print("\n🔍 CHECKING DATABASE AFTER CLEANUP")
+        print("=" * 60)
+        
+        try:
+            # Check database info
+            db_info_response = self.session.get(f"{self.base_url}/database/info")
+            
+            if db_info_response.status_code == 200:
+                db_info = db_info_response.json()
+                db_name = db_info.get('database_name')
+                status = db_info.get('status')
+                collections = db_info.get('collections', {})
+                products_count = collections.get('products', 0)
+                categories_count = collections.get('categories', 0)
+                orders_count = collections.get('orders', 0)
+                
+                print(f"📊 DATABASE STATUS AFTER CLEANUP:")
+                print(f"   Database Name: {db_name}")
+                print(f"   Status: {status}")
+                print(f"   Products: {products_count}")
+                print(f"   Categories: {categories_count}")
+                print(f"   Orders: {orders_count}")
+                
+                # Check products endpoint
+                products_response = self.session.get(f"{self.base_url}/products")
+                if products_response.status_code == 200:
+                    products = products_response.json()
+                    api_products_count = len(products)
+                    
+                    print(f"\n📊 API VERIFICATION:")
+                    print(f"   Products via API: {api_products_count}")
+                    
+                    if api_products_count == 0:
+                        print("✅ SUCCESS: No products found via API - database is clean")
+                    else:
+                        print(f"⚠️  REMAINING PRODUCTS ({api_products_count}):")
+                        for i, product in enumerate(products, 1):
+                            product_name = product.get('name', 'Unknown')
+                            product_id = product.get('product_id', 'N/A')
+                            print(f"   {i}. {product_name} (ID: {product_id})")
+                
+                # Check categories endpoint
+                categories_response = self.session.get(f"{self.base_url}/categories")
+                if categories_response.status_code == 200:
+                    categories = categories_response.json()
+                    api_categories_count = len(categories)
+                    
+                    print(f"   Categories via API: {api_categories_count}")
+                    
+                    if api_categories_count == 0:
+                        print("✅ SUCCESS: No categories found via API")
+                    else:
+                        print(f"⚠️  REMAINING CATEGORIES ({api_categories_count}):")
+                        for i, category in enumerate(categories, 1):
+                            category_name = category.get('name', 'Unknown')
+                            category_id = category.get('category_id', category.get('id', 'N/A'))
+                            print(f"   {i}. {category_name} (ID: {category_id})")
+                
+                self.log_test(
+                    "Database Status After Cleanup", 
+                    True, 
+                    f"Database '{db_name}' status: {products_count} products, {categories_count} categories, {orders_count} orders"
+                )
+                
+                return {
+                    'database_info': db_info,
+                    'products_count': products_count,
+                    'categories_count': categories_count,
+                    'orders_count': orders_count,
+                    'api_products_count': api_products_count,
+                    'api_categories_count': api_categories_count
+                }
+                
+            else:
+                self.log_test(
+                    "Database Status After Cleanup", 
+                    False, 
+                    f"Failed to get database info: HTTP {db_info_response.status_code}"
+                )
+                return None
+                
+        except Exception as e:
+            self.log_test("Database Status After Cleanup", False, f"Exception: {str(e)}")
+            return None
+
+    def run_complete_database_cleanup(self):
+        """Run complete database cleanup as requested by user"""
+        print("=" * 80)
+        print("COMPLETE DATABASE CLEANUP - USER REQUEST")
+        print("=" * 80)
+        print("User Request: Clear the entire database to remove all seeded data and test data")
+        print("Goal: See ONLY what's actually in the user's MongoDB mock_test123 database")
+        print("Tasks:")
+        print("1. DELETE all products from the database (all IDs 1-12)")
+        print("2. DELETE all categories from the database")
+        print("3. Clear everything so we can see what the user actually has")
+        print("4. After clearing, check what remains in the database")
+        print("=" * 80)
+        print()
+        
+        # Step 1: Check initial state
+        print("🔍 STEP 1: CHECKING INITIAL DATABASE STATE")
+        print("-" * 50)
+        initial_state = self.check_database_after_cleanup()
+        
+        if not initial_state:
+            print("❌ Failed to check initial database state")
+            return False
+        
+        initial_products = initial_state['products_count']
+        initial_categories = initial_state['categories_count']
+        
+        print(f"Initial state: {initial_products} products, {initial_categories} categories")
+        
+        # Step 2: Delete all products
+        print("\n🗑️  STEP 2: DELETING ALL PRODUCTS")
+        print("-" * 50)
+        products_deleted = self.delete_all_products()
+        
+        # Step 3: Delete all categories (attempt)
+        print("\n🗑️  STEP 3: DELETING ALL CATEGORIES")
+        print("-" * 50)
+        categories_deleted = self.delete_all_categories()
+        
+        # Step 4: Check final state
+        print("\n🔍 STEP 4: CHECKING FINAL DATABASE STATE")
+        print("-" * 50)
+        final_state = self.check_database_after_cleanup()
+        
+        if not final_state:
+            print("❌ Failed to check final database state")
+            return False
+        
+        final_products = final_state['products_count']
+        final_categories = final_state['categories_count']
+        
+        # Step 5: Summary
+        print("\n" + "=" * 80)
+        print("CLEANUP SUMMARY")
+        print("=" * 80)
+        
+        print(f"📊 BEFORE CLEANUP:")
+        print(f"   Products: {initial_products}")
+        print(f"   Categories: {initial_categories}")
+        
+        print(f"\n📊 AFTER CLEANUP:")
+        print(f"   Products: {final_products}")
+        print(f"   Categories: {final_categories}")
+        
+        print(f"\n📊 CHANGES:")
+        print(f"   Products deleted: {initial_products - final_products}")
+        print(f"   Categories deleted: {initial_categories - final_categories}")
+        
+        if final_products == 0 and final_categories == 0:
+            print("\n🎉 SUCCESS: Database is completely clean!")
+            print("✅ All seeded data and test data has been removed")
+            print("✅ You can now see what's actually in your MongoDB mock_test123 database")
+            
+            self.log_test(
+                "Complete Database Cleanup", 
+                True, 
+                f"Successfully cleaned database: removed {initial_products - final_products} products and {initial_categories - final_categories} categories"
+            )
+            
+        elif final_products == 0:
+            print("\n✅ SUCCESS: All products deleted!")
+            print(f"⚠️  {final_categories} categories remain (no DELETE endpoint available)")
+            print("✅ All seeded and test products have been removed")
+            
+            self.log_test(
+                "Complete Database Cleanup", 
+                True, 
+                f"Successfully deleted all {initial_products} products. {final_categories} categories remain (no DELETE endpoint)"
+            )
+            
+        else:
+            print(f"\n⚠️  PARTIAL SUCCESS:")
+            print(f"   {final_products} products still remain")
+            print(f"   {final_categories} categories still remain")
+            
+            self.log_test(
+                "Complete Database Cleanup", 
+                False, 
+                f"Partial cleanup: {initial_products - final_products} products deleted, but {final_products} products and {final_categories} categories remain"
+            )
+        
+        return final_products == 0
+
 if __name__ == "__main__":
     tester = BackendTester()
     
@@ -1968,9 +2320,12 @@ if __name__ == "__main__":
         elif test_type == "cleanup":
             # Run cleanup operation
             tester.run_database_cleanup()
+        elif test_type == "complete_cleanup":
+            # Run complete database cleanup (delete everything)
+            tester.run_complete_database_cleanup()
         else:
             print(f"Unknown test type: {test_type}")
-            print("Available options: analysis, investigation, discrepancy, cleanup")
+            print("Available options: analysis, investigation, discrepancy, cleanup, complete_cleanup")
     else:
-        # Run database discrepancy investigation by default (as per review request)
-        tester.run_database_discrepancy_investigation()
+        # Run complete database cleanup by default (as per user request)
+        tester.run_complete_database_cleanup()
