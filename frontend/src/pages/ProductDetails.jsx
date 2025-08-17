@@ -401,11 +401,14 @@ const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
                         )}
                       </div>
                       
+                      {/* COMMENTED OUT: Temporarily disabled image requirement warning for testing */}
+                      {/*
                       {customization.uploadedImages.length !== quantity && (
                         <p className="text-red-500 text-sm mt-2">
                           Please upload exactly {quantity} pet photo{quantity > 1 ? 's' : ''} to proceed
                         </p>
                       )}
+                      */}
                     </div>
 
                     {/* Custom Text - Now Optional */}
