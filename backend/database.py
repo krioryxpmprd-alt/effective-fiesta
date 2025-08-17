@@ -71,22 +71,6 @@ class Database:
         product.id = result.inserted_id
         return product
 
-    async def update_product(self, product_id: str, product: Product) -> Product:
-        """Update an existing product"""
-        product.updated_at = datetime.utcnow()
-        result = await self.products.replace_one(
-            {"product_id": product_id}, 
-            product.dict(by_alias=True)
-        )
-        if result.matched_count == 0:
-            raise ValueError(f"Product with ID {product_id} not found")
-        return product
-
-    async def delete_product(self, product_id: str) -> bool:
-        """Delete a product by ID"""
-        result = await self.products.delete_one({"product_id": product_id})
-        return result.deleted_count > 0
-
     async def seed_products(self, products: List[dict]):
         """Seed initial products if collection is empty"""
         count = await self.products.count_documents({})
