@@ -109,9 +109,12 @@ const CustomizationModal = ({
     if (!selectedColor) {
       newErrors.color = 'Please select a color';
     }
+    // COMMENTED OUT: Temporarily disabled image requirement for testing
+    /*
     if (customization.uploadedImages.length !== quantity) {
       newErrors.images = `Please upload exactly ${quantity} pet photo(s)`;
     }
+    */
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
