@@ -58,18 +58,14 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
 
   const validateShippingForm = () => {
     const required = ['firstName', 'lastName', 'email', 'address', 'city', 'state', 'zipCode'];
-    return required.every(field => formData[field].trim() !== '');
-  };
-
-  const validatePaymentForm = () => {
-    const required = ['cardNumber', 'expiryDate', 'cvv', 'cardName'];
-    return required.every(field => formData[field].trim() !== '');
+    return required.every(field => formData[field] && formData[field].trim() !== '');
   };
 
   const handlePlaceOrder = async () => {
-    if (!validatePaymentForm()) {
+    if (!validateShippingForm()) {
       toast({
-        title: "Please fill all payment fields",
+        title: "Please fill all shipping fields",
+        description: "All shipping information is required to proceed.",
         variant: "destructive"
       });
       return;
