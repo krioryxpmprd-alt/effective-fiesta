@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import HomePage from './HomePage';
 import { Badge } from '../components/ui/badge';
 import { Search, X } from 'lucide-react';
 
 const StorePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   
   // Get search query from URL parameters
   const urlSearchQuery = searchParams.get('search') || '';
@@ -16,6 +17,8 @@ const StorePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
   // Clear search function
   const clearSearch = () => {
     setSearchParams({});
+    // Force navigation to clear search state
+    navigate('/store', { replace: true });
   };
   
   return (
