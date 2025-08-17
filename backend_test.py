@@ -4497,6 +4497,408 @@ class BackendTester:
         
         return all_main_tests_passed
 
+    def test_image_upload_full_url_response(self):
+        """Test that image upload returns full URL (not relative path)"""
+        try:
+            # Create a test image file in memory
+            import io
+            from PIL import Image
+            
+            # Create a simple test image
+            img = Image.new('RGB', (100, 100), color='red')
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format='JPEG')
+            img_bytes.seek(0)
+            
+            # Upload the image
+            files = {'file': ('test_pet_image.jpg', img_bytes, 'image/jpeg')}
+            response = self.session.post(f"{self.base_url}/upload", files=files)
+            
+            if response.status_code == 200:
+                upload_response = response.json()
+                uploaded_url = upload_response.get('url', '')
+                filename = upload_response.get('filename', '')
+                
+                # Verify URL is full URL (not relative path)
+                if uploaded_url.startswith('http'):
+                    # Check if URL contains the expected backend URL
+                    expected_backend_url = "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
+                    if expected_backend_url in uploaded_url and '/api/uploads/' in uploaded_url:
+                        self.log_test(
+                            "Image Upload Full URL Response", 
+                            True, 
+                            f"✅ Upload returns full URL: {uploaded_url} (filename: {filename})"
+                        )
+                        return uploaded_url, filename
+                    else:
+                        self.log_test(
+                            "Image Upload Full URL Response", 
+                            False, 
+                            f"URL doesn't contain expected backend URL or /api/uploads/ path: {uploaded_url}"
+                        )
+                        return None, None
+                else:
+                    self.log_test(
+                        "Image Upload Full URL Response", 
+                        False, 
+                        f"Upload returned relative path instead of full URL: {uploaded_url}"
+                    )
+                    return None, None
+            else:
+                self.log_test(
+                    "Image Upload Full URL Response", 
+                    False, 
+                    f"Upload failed: HTTP {response.status_code}: {response.text}"
+                )
+                return None, None
+                
+        except Exception as e:
+            self.log_test("Image Upload Full URL Response", False, f"Exception: {str(e)}")
+            return None, None
+
+    def test_uploaded_image_accessibility(self):
+        """Test that uploaded image URL is directly accessible"""
+        try:
+            # First upload an image
+            uploaded_url, filename = self.test_image_upload_full_url_response()
+            
+            if uploaded_url and filename:
+                # Test direct access to the uploaded image
+                response = self.session.get(uploaded_url)
+                
+                if response.status_code == 200:
+                    # Check content type
+                    content_type = response.headers.get('content-type', '')
+                    content_length = len(response.content)
+                    
+                    if 'image' in content_type.lower() and content_length > 0:
+                        self.log_test(
+                            "Uploaded Image Accessibility", 
+                            True, 
+                            f"✅ Image accessible at {uploaded_url} (Content-Type: {content_type}, Size: {content_length} bytes)"
+                        )
+                        return uploaded_url
+                    else:
+                        self.log_test(
+                            "Uploaded Image Accessibility", 
+                            False, 
+                            f"Invalid content type or empty content: {content_type}, {content_length} bytes"
+                        )
+                        return None
+                else:
+                    self.log_test(
+                        "Uploaded Image Accessibility", 
+                        False, 
+                        f"Image not accessible: HTTP {response.status_code}: {response.text}"
+                    )
+                    return None
+            else:
+                self.log_test(
+                    "Uploaded Image Accessibility", 
+                    False, 
+                    "No uploaded URL to test (upload failed)"
+                )
+                return None
+                
+        except Exception as e:
+            self.log_test("Uploaded Image Accessibility", False, f"Exception: {str(e)}")
+            return None
+
+    def test_order_creation_with_uploaded_images(self):
+        """Test creating order with uploaded images and verify database stores full URLs"""
+        try:
+            # First upload multiple test images
+            uploaded_images = []
+            
+            for i in range(2):  # Upload 2 test images
+                import io
+                from PIL import Image
+                
+                # Create test images with different colors
+                colors = ['red', 'blue']
+                img = Image.new('RGB', (100, 100), color=colors[i])
+                img_bytes = io.BytesIO()
+                img.save(img_bytes, format='JPEG')
+                img_bytes.seek(0)
+                
+                files = {'file': (f'pet_image_{i+1}.jpg', img_bytes, 'image/jpeg')}
+                response = self.session.post(f"{self.base_url}/upload", files=files)
+                
+                if response.status_code == 200:
+                    upload_response = response.json()
+                    uploaded_images.append(upload_response.get('url'))
+                else:
+                    self.log_test(
+                        "Order Creation with Uploaded Images", 
+                        False, 
+                        f"Failed to upload image {i+1}: HTTP {response.status_code}"
+                    )
+                    return None
+            
+            if len(uploaded_images) == 2:
+                # Create order with uploaded images
+                order_data = {
+                    "customer_info": {
+                        "first_name": "Pet",
+                        "last_name": "Owner",
+                        "email": "petowner@example.com",
+                        "phone": "555-0123",
+                        "shipping_address": {
+                            "street": "123 Pet Street",
+                            "city": "Pet City",
+                            "state": "PC",
+                            "zip_code": "12345",
+                            "country": "US"
+                        }
+                    },
+                    "items": [
+                        {
+                            "product_id": "1",
+                            "name": "Custom Pet Shirt",
+                            "price": 24.99,
+                            "quantity": 2,
+                            "customization": {
+                                "text": "My Beloved Pet",
+                                "font": "Arial",
+                                "size": "L",
+                                "color": "Blue",
+                                "uploaded_images": uploaded_images  # Include full URLs
+                            }
+                        }
+                    ],
+                    "pricing": {
+                        "subtotal": 49.98,
+                        "tax": 4.00,
+                        "shipping": 8.99,
+                        "discount": 0.0,
+                        "total": 62.97
+                    }
+                }
+                
+                # Create the order
+                response = self.session.post(
+                    f"{self.base_url}/orders",
+                    json=order_data,
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                if response.status_code == 200:
+                    created_order = response.json()
+                    order_id = created_order.get('order_number')
+                    
+                    # Verify the order contains full URLs
+                    order_items = created_order.get('items', [])
+                    if order_items:
+                        customization = order_items[0].get('customization', {})
+                        stored_images = customization.get('uploaded_images', [])
+                        
+                        # Check if stored images are full URLs
+                        full_urls_stored = all(url.startswith('http') for url in stored_images)
+                        
+                        if full_urls_stored and len(stored_images) == 2:
+                            self.log_test(
+                                "Order Creation with Uploaded Images", 
+                                True, 
+                                f"✅ Order {order_id} created with full image URLs: {stored_images}"
+                            )
+                            return created_order
+                        else:
+                            self.log_test(
+                                "Order Creation with Uploaded Images", 
+                                False, 
+                                f"Order created but images not stored as full URLs: {stored_images}"
+                            )
+                            return None
+                    else:
+                        self.log_test(
+                            "Order Creation with Uploaded Images", 
+                            False, 
+                            "Order created but no items found"
+                        )
+                        return None
+                else:
+                    self.log_test(
+                        "Order Creation with Uploaded Images", 
+                        False, 
+                        f"Order creation failed: HTTP {response.status_code}: {response.text}"
+                    )
+                    return None
+            else:
+                self.log_test(
+                    "Order Creation with Uploaded Images", 
+                    False, 
+                    f"Failed to upload required images. Only {len(uploaded_images)} uploaded"
+                )
+                return None
+                
+        except Exception as e:
+            self.log_test("Order Creation with Uploaded Images", False, f"Exception: {str(e)}")
+            return None
+
+    def test_uploads_endpoint_serving(self):
+        """Test /api/uploads/{filename} endpoint serves images properly"""
+        try:
+            # First upload an image
+            import io
+            from PIL import Image
+            
+            img = Image.new('RGB', (150, 150), color='green')
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format='JPEG')
+            img_bytes.seek(0)
+            
+            files = {'file': ('test_serving.jpg', img_bytes, 'image/jpeg')}
+            upload_response = self.session.post(f"{self.base_url}/upload", files=files)
+            
+            if upload_response.status_code == 200:
+                upload_data = upload_response.json()
+                filename = upload_data.get('filename')
+                
+                if filename:
+                    # Test the /api/uploads/{filename} endpoint directly
+                    serve_response = self.session.get(f"{self.base_url}/uploads/{filename}")
+                    
+                    if serve_response.status_code == 200:
+                        content_type = serve_response.headers.get('content-type', '')
+                        content_length = len(serve_response.content)
+                        
+                        if 'image' in content_type.lower() and content_length > 0:
+                            self.log_test(
+                                "Uploads Endpoint Serving", 
+                                True, 
+                                f"✅ /api/uploads/{filename} serves image correctly (Content-Type: {content_type}, Size: {content_length} bytes)"
+                            )
+                            return True
+                        else:
+                            self.log_test(
+                                "Uploads Endpoint Serving", 
+                                False, 
+                                f"Invalid response from uploads endpoint: {content_type}, {content_length} bytes"
+                            )
+                            return False
+                    else:
+                        self.log_test(
+                            "Uploads Endpoint Serving", 
+                            False, 
+                            f"Uploads endpoint failed: HTTP {serve_response.status_code}: {serve_response.text}"
+                        )
+                        return False
+                else:
+                    self.log_test(
+                        "Uploads Endpoint Serving", 
+                        False, 
+                        "No filename returned from upload"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "Uploads Endpoint Serving", 
+                    False, 
+                    f"Upload failed: HTTP {upload_response.status_code}: {upload_response.text}"
+                )
+                return False
+                
+        except Exception as e:
+            self.log_test("Uploads Endpoint Serving", False, f"Exception: {str(e)}")
+            return False
+
+    def test_external_url_accessibility(self):
+        """Test that URLs work from outside backend context (external access)"""
+        try:
+            # Upload an image first
+            uploaded_url, filename = self.test_image_upload_full_url_response()
+            
+            if uploaded_url:
+                # Test external accessibility by making request without session context
+                import requests
+                external_session = requests.Session()
+                
+                response = external_session.get(uploaded_url)
+                
+                if response.status_code == 200:
+                    content_type = response.headers.get('content-type', '')
+                    content_length = len(response.content)
+                    
+                    if 'image' in content_type.lower() and content_length > 0:
+                        self.log_test(
+                            "External URL Accessibility", 
+                            True, 
+                            f"✅ Image accessible externally at {uploaded_url} (Content-Type: {content_type}, Size: {content_length} bytes)"
+                        )
+                        return True
+                    else:
+                        self.log_test(
+                            "External URL Accessibility", 
+                            False, 
+                            f"External access returned invalid content: {content_type}, {content_length} bytes"
+                        )
+                        return False
+                else:
+                    self.log_test(
+                        "External URL Accessibility", 
+                        False, 
+                        f"External access failed: HTTP {response.status_code}: {response.text}"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "External URL Accessibility", 
+                    False, 
+                    "No uploaded URL to test externally"
+                )
+                return False
+                
+        except Exception as e:
+            self.log_test("External URL Accessibility", False, f"Exception: {str(e)}")
+            return False
+
+    def run_image_upload_tests(self):
+        """Run comprehensive image upload system tests"""
+        print("\n" + "=" * 60)
+        print("IMAGE UPLOAD SYSTEM TESTING - FULL URL VERIFICATION")
+        print("=" * 60)
+        print(f"Testing backend URL: {self.base_url}")
+        print()
+        
+        # Test 1: Upload returns full URL
+        print("🔍 Test 1: Image Upload Full URL Response")
+        self.test_image_upload_full_url_response()
+        
+        # Test 2: Uploaded image is accessible
+        print("\n🔍 Test 2: Uploaded Image Accessibility")
+        self.test_uploaded_image_accessibility()
+        
+        # Test 3: Order creation with uploaded images
+        print("\n🔍 Test 3: Order Creation with Uploaded Images")
+        self.test_order_creation_with_uploaded_images()
+        
+        # Test 4: /api/uploads/{filename} endpoint
+        print("\n🔍 Test 4: Uploads Endpoint Serving")
+        self.test_uploads_endpoint_serving()
+        
+        # Test 5: External URL accessibility
+        print("\n🔍 Test 5: External URL Accessibility")
+        self.test_external_url_accessibility()
+        
+        print("\n" + "=" * 60)
+        print("IMAGE UPLOAD TESTING COMPLETE")
+        print("=" * 60)
+        
+        # Print summary of image upload tests
+        image_tests = [result for result in self.test_results if any(keyword in result['test'] for keyword in ['Image Upload', 'Uploaded Image', 'Order Creation with', 'Uploads Endpoint', 'External URL'])]
+        
+        passed_tests = len([t for t in image_tests if "✅ PASSED" in t['status']])
+        total_tests = len(image_tests)
+        
+        print(f"📊 Image Upload Tests: {passed_tests}/{total_tests} passed")
+        
+        if passed_tests == total_tests:
+            print("🎉 All image upload tests passed! Full URLs are working correctly.")
+        else:
+            print("⚠️ Some image upload tests failed. Check details above.")
+        
+        return passed_tests == total_tests
+
 
 if __name__ == "__main__":
     tester = BackendTester()
