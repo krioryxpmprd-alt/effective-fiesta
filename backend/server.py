@@ -387,7 +387,7 @@ async def stripe_webhook(
 
 
 # Include routers
-app.include_router(api_router, prefix="/api")
+app.include_router(api_router)
 app.include_router(payment_router.router, prefix="/api")
 
 app.add_middleware(
