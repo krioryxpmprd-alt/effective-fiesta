@@ -1654,19 +1654,19 @@ class BackendTester:
 if __name__ == "__main__":
     tester = BackendTester()
     
-    # Run the specific user review investigation
-    print("🎯 RUNNING USER REVIEW INVESTIGATION")
-    print("Issue: Database seeding when user expects only 9 products")
+    # Run the database cleanup as requested by user
+    print("🧹 RUNNING DATABASE CLEANUP")
+    print("Task: Remove test products with UUID IDs and show remaining products")
     print()
     
-    investigation_result = tester.run_user_review_investigation()
+    cleanup_result = tester.run_database_cleanup()
     
-    if investigation_result:
+    if cleanup_result:
         print("\n" + "🎯" * 25)
-        print("USER REVIEW REQUEST COMPLETED")
+        print("DATABASE CLEANUP COMPLETED")
         print("🎯" * 25)
-        print("✅ Investigation complete - see detailed analysis above")
+        print("✅ Cleanup complete - see detailed results above")
         sys.exit(0)
     else:
-        print("❌ Investigation failed")
+        print("❌ Cleanup encountered issues")
         sys.exit(1)
