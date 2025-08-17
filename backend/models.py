@@ -170,6 +170,12 @@ class CheckoutRequest(BaseModel):
     origin_url: str
 
 
+class PaymentStatus(BaseModel):
+    session_id: str
+    status: str
+    order_id: Optional[str] = None
+
+
 class FileUploadResponse(BaseModel):
     url: str
     filename: str
