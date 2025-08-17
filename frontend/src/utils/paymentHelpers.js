@@ -48,9 +48,15 @@ export const processCheckout = async (orderData) => {
     // Get current origin URL
     const originUrl = window.location.origin;
     
-    const checkoutData = {
-      order_data: orderData,
+    // Add origin_url to the order_data as required by OrderCreate model
+    const orderDataWithOrigin = {
+      ...orderData,
       origin_url: originUrl
+    };
+    
+    const checkoutData = {
+      order_data: orderDataWithOrigin,
+      origin_url: originUrl  // Also required at top level by CheckoutRequest model
     };
 
     // Create checkout session
