@@ -226,6 +226,14 @@ async def get_uploaded_file(filename: str):
         raise HTTPException(status_code=404, detail="File not found")
 
 
+# Categories endpoints
+@api_router.get("/categories", response_model=List[Category])
+async def get_categories(db: Database = Depends(get_db)):
+    """Get all categories"""
+    categories = await db.get_categories()
+    return categories
+
+
 # Order endpoints
 @api_router.post("/orders", response_model=Order)
 async def create_order(order_data: OrderCreate, db: Database = Depends(get_db)):
