@@ -386,8 +386,9 @@ async def stripe_webhook(
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
-# Include the router in the main app
-app.include_router(api_router)
+# Include routers
+app.include_router(api_router, prefix="/api")
+app.include_router(payment_router.router, prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,
