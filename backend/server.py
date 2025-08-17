@@ -68,6 +68,35 @@ async def root():
     return {"message": "PetWear Studio API is running"}
 
 
+# Database info endpoint
+@api_router.get("/database/info")
+async def database_info(db: Database = Depends(get_db)):
+    """Get database information and statistics"""
+    try:
+        products_count = await db.products.count_documents({})
+        categories_count = await db.categories.count_documents({})
+        orders_count = await db.orders.count_documents({})
+        
+        # Get database name from environment
+        db_name = os.environ.get('DB_NAME', 'mock_test123')
+        
+        return {
+            "database_name": db_name,
+            "status": "connected",
+            "collections": {
+                "products": products_count,
+                "categories": categories_count,
+                "orders": orders_count
+            }
+        }
+    except Exception as e:
+        return {
+            "database_name": os.environ.get('DB_NAME', 'mock_test123'),
+            "status": "error",
+            "error": str(e)
+        }
+
+
 # Product endpoints
 @api_router.get("/products", response_model=List[Product])
 async def get_products(
