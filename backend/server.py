@@ -136,8 +136,8 @@ async def get_product(product_id: str, db: Database = Depends(get_db)):
 
 # File upload endpoint
 @api_router.post("/upload", response_model=FileUploadResponse)
-async def upload_file(file: UploadFile = File(...)):
-    """Upload a file and return the URL"""
+async def upload_file(file: UploadFile = File(...), request: Request = None):
+    """Upload a file and return the full URL"""
     try:
         # Create uploads directory if it doesn't exist
         upload_dir = "uploads"
@@ -153,13 +153,16 @@ async def upload_file(file: UploadFile = File(...)):
             content = await file.read()
             buffer.write(content)
         
-        # Return URL (relative to backend)
-        file_url = f"/uploads/{unique_filename}"
+        # Get the backend URL from environment or request
+        backend_url = os.environ.get('REACT_APP_BACKEND_URL', 'http://localhost:8001')
         
-        logger.info(f"File uploaded successfully: {file_url}")
+        # Return full URL (accessible from anywhere)
+        full_url = f"{backend_url}/api/uploads/{unique_filename}"
+        
+        logger.info(f"File uploaded successfully: {full_url}")
         
         return FileUploadResponse(
-            url=file_url,
+            url=full_url,
             filename=unique_filename
         )
         
