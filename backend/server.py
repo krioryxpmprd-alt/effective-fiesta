@@ -1,5 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, File, UploadFile, Request, Depends
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 import os
