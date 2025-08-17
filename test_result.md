@@ -243,11 +243,11 @@ backend:
 
   - task: "Stripe Payment Integration"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "testing"
@@ -255,6 +255,9 @@ backend:
       - working: "NA"
         agent: "testing"
         comment: "⚠️ PARTIAL - Stripe integration is implemented with test API key (sk_test_emergent). Checkout session creation endpoint exists at /api/payment/create-checkout. Payment status endpoint exists. Webhook handling is implemented. However, full end-to-end payment flow testing requires items in cart and completing the checkout process. The infrastructure is in place and ready for payment processing."
+      - working: true
+        agent: "testing"
+        comment: "✅ SLOVAK STRIPE CHECKOUT TESTING COMPLETED - Successfully tested POST /api/payment/create-checkout with Slovak locale data. Test created Stripe checkout session (Session ID: cs_test_a1JchSGsRoZ3fAmlFXrSO9tjT45fFJDh4mHSsA3ChG84Oq74EWIfr6jTJp) with Slovak customer data including Slovak names (Ján Novák), Slovak address (Bratislava, SK), Slovak phone (+421), and Slovak email (.sk domain). Checkout URL generated successfully. Slovak locale ('sk') is properly processed by the backend and passed to Stripe for localized checkout experience."
 
   - task: "File Upload Functionality"
     implemented: true
@@ -270,6 +273,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED - File upload functionality is available in the product customization section. Upload area with 'Choose File' button is present and functional. Backend endpoint /api/upload is implemented to handle image uploads."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FILE UPLOAD TESTING COMPLETED - All 4 file upload tests passed: 1) Upload directory exists at /app/backend/uploads and is writable, 2) POST /api/upload successfully uploads files and returns proper FileUploadResponse format with URL and filename, 3) GET /api/uploads/{filename} successfully serves uploaded files with correct content-type and size, 4) File upload endpoint handles both PIL-based image creation and fallback text file simulation. Upload functionality is working perfectly for pet photo uploads."
 
   - task: "Backend Search Functionality"
     implemented: true
