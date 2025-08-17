@@ -62,7 +62,8 @@ async def create_checkout(
             line_items=line_items,
             success_url=f"{request.origin_url}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{request.origin_url}/checkout/cancel",
-            metadata={"order_id": str(order.id)}
+            metadata={"order_id": str(order.id)},
+            locale="sk"  # Set Slovak language for Stripe checkout page
         )
 
         # Create the session
