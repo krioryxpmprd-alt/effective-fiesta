@@ -17,6 +17,7 @@ from models import (
 )
 from database import get_database, Database
 from seed_data import MOCK_PRODUCTS, MOCK_CATEGORIES
+import payment_router
 
 # Import Stripe integration
 from emergentintegrations.payments.stripe.checkout import (
