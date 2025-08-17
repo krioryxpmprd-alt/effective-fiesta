@@ -1619,6 +1619,50 @@ class BackendTester:
             self.log_test("Database Cleanup", False, f"Exception: {str(e)}")
             return False
 
+    def run_database_discrepancy_investigation(self):
+        """Run the comprehensive database discrepancy investigation"""
+        print("=" * 80)
+        print("DATABASE DISCREPANCY INVESTIGATION")
+        print("=" * 80)
+        print("USER REPORT: mock_test123 database has 9 products and 5 categories")
+        print("BACKEND REPORTS: 12 products and 6 categories")
+        print("INVESTIGATION: Determine why backend reports more than user expects")
+        print("=" * 80)
+        print()
+        
+        # Run the comprehensive investigation
+        results = self.test_database_discrepancy_investigation()
+        
+        if results:
+            print("\n" + "=" * 80)
+            print("INVESTIGATION COMPLETE")
+            print("=" * 80)
+            
+            # Summary
+            if results.get('database_connection'):
+                db_info = results['database_connection']
+                print(f"📊 Database: {db_info['database_name']} ({db_info['status']})")
+            
+            if results.get('api_vs_database'):
+                api_db = results['api_vs_database']
+                print(f"📊 API Returns: {api_db['api_products']} products, {api_db['api_categories']} categories")
+                print(f"📊 Database Has: {api_db['db_products']} products, {api_db['db_categories']} categories")
+                print(f"📊 Consistency: {'✅ Yes' if api_db['consistent'] else '❌ No'}")
+            
+            if results.get('product_analysis'):
+                prod_analysis = results['product_analysis']
+                print(f"📊 Product Breakdown: {prod_analysis['seeded']} seeded + {prod_analysis['test']} test = {prod_analysis['total']} total")
+            
+            print("\n🎯 USER EXPECTATION vs REALITY:")
+            print("   Expected: 9 products, 5 categories")
+            if results.get('api_vs_database'):
+                actual_p = results['api_vs_database']['api_products']
+                actual_c = results['api_vs_database']['api_categories']
+                print(f"   Actual:   {actual_p} products, {actual_c} categories")
+                print(f"   Difference: +{actual_p - 9} products, +{actual_c - 5} categories")
+        
+        return results
+
     def run_database_cleanup(self):
         """Run the database cleanup as requested by user"""
         print("=" * 80)
