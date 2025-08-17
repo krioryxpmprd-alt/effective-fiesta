@@ -1224,20 +1224,232 @@ class BackendTester:
         
         return len(failed_tests) == 0
 
+    def test_database_seeding_investigation(self):
+        """Investigate why seeding is happening when database isn't empty - User Review Request"""
+        print("\n🔍 DATABASE SEEDING INVESTIGATION")
+        print("=" * 60)
+        print("User Issue: Expected 9 products but API returns more due to seeding")
+        print("Investigation: Check database state vs seeding behavior")
+        print("-" * 60)
+        
+        try:
+            # Step 1: Check database info endpoint
+            db_info_response = self.session.get(f"{self.base_url}/database/info")
+            
+            if db_info_response.status_code == 200:
+                db_info = db_info_response.json()
+                db_name = db_info.get('database_name')
+                status = db_info.get('status')
+                collections = db_info.get('collections', {})
+                products_count = collections.get('products', 0)
+                categories_count = collections.get('categories', 0)
+                orders_count = collections.get('orders', 0)
+                
+                print(f"📊 DATABASE INFO:")
+                print(f"   Database Name: {db_name}")
+                print(f"   Status: {status}")
+                print(f"   Products: {products_count}")
+                print(f"   Categories: {categories_count}")
+                print(f"   Orders: {orders_count}")
+                
+                self.log_test(
+                    "Database Info Check", 
+                    True, 
+                    f"Database '{db_name}' has {products_count} products, {categories_count} categories, {orders_count} orders"
+                )
+            else:
+                self.log_test(
+                    "Database Info Check", 
+                    False, 
+                    f"Failed to get database info: HTTP {db_info_response.status_code}"
+                )
+                return False
+                
+            # Step 2: Get actual products from API
+            products_response = self.session.get(f"{self.base_url}/products")
+            
+            if products_response.status_code == 200:
+                products = products_response.json()
+                api_product_count = len(products)
+                
+                print(f"\n📊 API PRODUCTS:")
+                print(f"   API Returns: {api_product_count} products")
+                print(f"   Database Shows: {products_count} products")
+                
+                if api_product_count == products_count:
+                    print("✅ API and Database counts match")
+                else:
+                    print(f"⚠️  MISMATCH: API returns {api_product_count}, Database shows {products_count}")
+                
+                # Step 3: Analyze product origins
+                print(f"\n🔍 PRODUCT ORIGIN ANALYSIS:")
+                print("-" * 40)
+                
+                original_products = []  # Numbered IDs (1-12)
+                test_products = []      # UUID IDs
+                
+                for i, product in enumerate(products, 1):
+                    product_id = product.get('product_id', '')
+                    product_name = product.get('name', 'Unknown')
+                    
+                    try:
+                        # Check if ID is numeric (original seeded data)
+                        numeric_id = int(product_id)
+                        original_products.append({
+                            'id': product_id,
+                            'name': product_name,
+                            'type': 'ORIGINAL_SEEDED'
+                        })
+                        print(f"   {i:2d}. ORIGINAL: ID={product_id:>3} | {product_name}")
+                    except ValueError:
+                        # UUID format (test products created during testing)
+                        test_products.append({
+                            'id': product_id,
+                            'name': product_name,
+                            'type': 'TEST_CREATED'
+                        })
+                        print(f"   {i:2d}. TEST:     ID={product_id[:8]}... | {product_name}")
+                
+                print(f"\n📊 PRODUCT BREAKDOWN:")
+                print(f"   Original Seeded Products: {len(original_products)}")
+                print(f"   Test Created Products: {len(test_products)}")
+                print(f"   Total Products: {len(original_products) + len(test_products)}")
+                
+                # Step 4: Identify the seeding issue
+                print(f"\n🎯 SEEDING ANALYSIS:")
+                print("-" * 30)
+                
+                if len(original_products) == 12:
+                    print("❌ ISSUE IDENTIFIED: Database was seeded with 12 products")
+                    print("   User expected: 9 products")
+                    print("   Database contains: 12 seeded products")
+                    print("   Additional test products: " + str(len(test_products)))
+                    print("\n💡 ROOT CAUSE:")
+                    print("   - Backend startup seeding added 12 products to empty database")
+                    print("   - User's original 9 products were likely overwritten/expanded")
+                    print("   - Testing sessions added more products")
+                elif len(original_products) == 9:
+                    print("✅ GOOD: Database has expected 9 original products")
+                    if len(test_products) > 0:
+                        print(f"⚠️  But {len(test_products)} test products were added during testing")
+                else:
+                    print(f"⚠️  UNEXPECTED: Found {len(original_products)} original products")
+                    print("   Expected either 9 (user's data) or 12 (seeded data)")
+                
+                # Step 5: Check seeding logic
+                print(f"\n🔧 SEEDING LOGIC ANALYSIS:")
+                print("-" * 35)
+                print("Backend seeding condition: if products_count == 0 and categories_count == 0")
+                print(f"Current state: products={products_count}, categories={categories_count}")
+                
+                if products_count > 0 or categories_count > 0:
+                    print("✅ Seeding should NOT trigger (database not empty)")
+                    print("   Issue: Seeding already happened in the past")
+                else:
+                    print("❌ Seeding WOULD trigger (database appears empty)")
+                    print("   This suggests a database connection issue")
+                
+                self.log_test(
+                    "Database Seeding Investigation", 
+                    True, 
+                    f"Found {api_product_count} total products: {len(original_products)} original + {len(test_products)} test. User expected 9 but got {len(original_products)} seeded products."
+                )
+                
+                return {
+                    'database_info': db_info,
+                    'api_product_count': api_product_count,
+                    'original_products': original_products,
+                    'test_products': test_products,
+                    'user_expected': 9,
+                    'seeding_issue': len(original_products) != 9
+                }
+                
+            else:
+                self.log_test(
+                    "Database Seeding Investigation", 
+                    False, 
+                    f"Failed to get products: HTTP {products_response.status_code}"
+                )
+                return False
+                
+        except Exception as e:
+            self.log_test("Database Seeding Investigation", False, f"Exception: {str(e)}")
+            return False
+
+    def run_user_review_investigation(self):
+        """Run the specific investigation requested by user about database seeding"""
+        print("=" * 80)
+        print("USER REVIEW REQUEST INVESTIGATION")
+        print("=" * 80)
+        print("Issue: User has 9 products in mock_test123 but API returns more due to seeding")
+        print("Tasks:")
+        print("1. Check GET /api/database/info")
+        print("2. Verify real product count in MongoDB")
+        print("3. Identify why seeding is happening when database isn't empty")
+        print("4. User wants ONLY their original 9 products, no seeding")
+        print("=" * 80)
+        print()
+        
+        # Run the investigation
+        investigation_result = self.test_database_seeding_investigation()
+        
+        if investigation_result:
+            print("\n" + "=" * 80)
+            print("INVESTIGATION SUMMARY")
+            print("=" * 80)
+            
+            db_info = investigation_result['database_info']
+            api_count = investigation_result['api_product_count']
+            original_count = len(investigation_result['original_products'])
+            test_count = len(investigation_result['test_products'])
+            user_expected = investigation_result['user_expected']
+            has_seeding_issue = investigation_result['seeding_issue']
+            
+            print(f"📊 Database: {db_info.get('database_name')} ({db_info.get('status')})")
+            print(f"📊 API Returns: {api_count} products")
+            print(f"📊 Original Products: {original_count}")
+            print(f"📊 Test Products: {test_count}")
+            print(f"📊 User Expected: {user_expected}")
+            print()
+            
+            if has_seeding_issue:
+                print("❌ SEEDING ISSUE CONFIRMED:")
+                print(f"   - User expected {user_expected} products")
+                print(f"   - Database contains {original_count} seeded products")
+                print(f"   - Additional {test_count} test products from testing sessions")
+                print()
+                print("🎯 RECOMMENDATIONS:")
+                print("   1. Backend seeded 12 products when database was empty")
+                print("   2. User's original 9 products were likely overwritten")
+                print("   3. Remove test products to clean up database")
+                print("   4. Consider restoring user's original 9 products")
+                print("   5. Modify seeding logic to preserve existing user data")
+            else:
+                print("✅ NO SEEDING ISSUE: Product count matches user expectations")
+                if test_count > 0:
+                    print(f"⚠️  But {test_count} test products should be cleaned up")
+            
+            return investigation_result
+        else:
+            print("❌ Investigation failed")
+            return None
+
 if __name__ == "__main__":
     tester = BackendTester()
     
-    # Run the specific product analysis as requested in the review
-    print("🎯 RUNNING PRODUCT DISCREPANCY ANALYSIS AS REQUESTED")
-    print("=" * 60)
-    analysis_result = tester.run_product_analysis()
+    # Run the specific user review investigation
+    print("🎯 RUNNING USER REVIEW INVESTIGATION")
+    print("Issue: Database seeding when user expects only 9 products")
+    print()
     
-    if analysis_result:
-        print("\n" + "🎯" * 20)
-        print("REVIEW REQUEST COMPLETED")
-        print("🎯" * 20)
-        print("✅ Product analysis complete - see results above")
+    investigation_result = tester.run_user_review_investigation()
+    
+    if investigation_result:
+        print("\n" + "🎯" * 25)
+        print("USER REVIEW REQUEST COMPLETED")
+        print("🎯" * 25)
+        print("✅ Investigation complete - see detailed analysis above")
         sys.exit(0)
     else:
-        print("❌ Product analysis failed")
+        print("❌ Investigation failed")
         sys.exit(1)
