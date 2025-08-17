@@ -1,65 +1,76 @@
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
+import smtplib
 import os
-from typing import List, Dict, Any
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from typing import Dict, Any
 import logging
 
 logger = logging.getLogger(__name__)
 
 class EmailService:
     def __init__(self):
-        self.sg = None
+        self.smtp_server = "smtp.gmail.com"
+        self.smtp_port = 587
         self.sender_email = None
+        self.sender_password = None
         self._initialize()
     
     def _initialize(self):
-        """Initialize SendGrid client"""
+        """Initialize Gmail SMTP configuration"""
         try:
-            api_key = os.environ.get('SENDGRID_API_KEY')
-            self.sender_email = os.environ.get('SENDER_EMAIL', 'noreply@petwearstudio.com')
+            self.sender_email = os.environ.get('GMAIL_EMAIL')
+            self.sender_password = os.environ.get('GMAIL_APP_PASSWORD')
             
-            if api_key:
-                self.sg = SendGridAPIClient(api_key)
-                logger.info("SendGrid email service initialized successfully")
+            if self.sender_email and self.sender_password:
+                logger.info("Gmail SMTP email service initialized successfully")
             else:
-                logger.warning("SendGrid API key not found. Email notifications disabled.")
+                logger.warning("Gmail credentials not found. Email notifications disabled.")
+                logger.warning("Please set GMAIL_EMAIL and GMAIL_APP_PASSWORD in .env file")
         except Exception as e:
-            logger.error(f"Failed to initialize SendGrid: {e}")
+            logger.error(f"Failed to initialize Gmail SMTP: {e}")
     
     def send_order_notification(self, order_data: Dict[str, Any], recipient_email: str = "krioryxpmprd@gmail.com"):
         """
-        Send order notification email to business owner
+        Send order notification email to business owner via Gmail SMTP
         
         Args:
             order_data: Dictionary containing order information
             recipient_email: Email address to send notification to
         """
-        if not self.sg:
-            logger.warning("SendGrid not initialized. Skipping email notification.")
+        if not self.sender_email or not self.sender_password:
+            logger.warning("Gmail SMTP not configured. Skipping email notification.")
             return False
         
         try:
             # Create HTML email content
             html_content = self._create_order_email_html(order_data)
             
-            # Create email
-            message = Mail(
-                from_email=self.sender_email,
-                to_emails=recipient_email,
-                subject=f"New Order #{order_data.get('id', 'Unknown')} - PetWear Studio",
-                html_content=html_content
-            )
+            # Create message
+            message = MIMEMultipart("alternative")
+            message["Subject"] = f"New Order #{order_data.get('id', 'Unknown')} - PetWear Studio"
+            message["From"] = self.sender_email
+            message["To"] = recipient_email
             
-            # Send email
-            response = self.sg.send(message)
+            # Create HTML part
+            html_part = MIMEText(html_content, "html")
+            message.attach(html_part)
             
-            if response.status_code == 202:
-                logger.info(f"Order notification email sent successfully to {recipient_email}")
-                return True
-            else:
-                logger.error(f"Failed to send email. Status code: {response.status_code}")
-                return False
+            # Send email via Gmail SMTP
+            with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
+                server.starttls()  # Enable TLS encryption
+                server.login(self.sender_email, self.sender_password)
+                text = message.as_string()
+                server.sendmail(self.sender_email, recipient_email, text)
+            
+            logger.info(f"Order notification email sent successfully to {recipient_email} via Gmail SMTP")
+            return True
                 
+        except smtplib.SMTPAuthenticationError:
+            logger.error("Gmail SMTP Authentication failed. Please check your email and app password.")
+            return False
+        except smtplib.SMTPException as e:
+            logger.error(f"SMTP error sending email: {e}")
+            return False
         except Exception as e:
             logger.error(f"Error sending order notification email: {e}")
             return False
