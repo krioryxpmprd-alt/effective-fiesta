@@ -2323,9 +2323,12 @@ if __name__ == "__main__":
         elif test_type == "complete_cleanup":
             # Run complete database cleanup (delete everything)
             tester.run_complete_database_cleanup()
+        elif test_type == "checkout":
+            # Run checkout 422 error investigation
+            tester.run_checkout_422_investigation()
         else:
             print(f"Unknown test type: {test_type}")
-            print("Available options: analysis, investigation, discrepancy, cleanup, complete_cleanup")
+            print("Available options: analysis, investigation, discrepancy, cleanup, complete_cleanup, checkout")
     else:
         # Run complete database cleanup by default (as per user request)
         tester.run_complete_database_cleanup()
