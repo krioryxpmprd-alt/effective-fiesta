@@ -319,8 +319,14 @@ const CustomizationModal = ({
                         className="hidden"
                         id="image-upload"
                       />
-                      <label htmlFor="image-upload">
-                        <Button variant="outline" size="sm" className="cursor-pointer">
+                      <label htmlFor="image-upload" className="inline-block">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="cursor-pointer"
+                          type="button"
+                          onClick={() => document.getElementById('image-upload').click()}
+                        >
                           Choose Files
                         </Button>
                       </label>
