@@ -1654,19 +1654,25 @@ class BackendTester:
 if __name__ == "__main__":
     tester = BackendTester()
     
-    # Run the database cleanup as requested by user
-    print("🧹 RUNNING DATABASE CLEANUP")
-    print("Task: Remove test products with UUID IDs and show remaining products")
-    print()
-    
-    cleanup_result = tester.run_database_cleanup()
-    
-    if cleanup_result:
-        print("\n" + "🎯" * 25)
-        print("DATABASE CLEANUP COMPLETED")
-        print("🎯" * 25)
-        print("✅ Cleanup complete - see detailed results above")
-        sys.exit(0)
+    # Check command line arguments for specific test
+    if len(sys.argv) > 1:
+        test_type = sys.argv[1].lower()
+        
+        if test_type == "analysis":
+            # Run product discrepancy analysis
+            tester.run_product_analysis()
+        elif test_type == "investigation":
+            # Run user review investigation
+            tester.run_user_review_investigation()
+        elif test_type == "discrepancy":
+            # Run database discrepancy investigation
+            tester.run_database_discrepancy_investigation()
+        elif test_type == "cleanup":
+            # Run cleanup operation
+            tester.run_database_cleanup()
+        else:
+            print(f"Unknown test type: {test_type}")
+            print("Available options: analysis, investigation, discrepancy, cleanup")
     else:
-        print("❌ Cleanup encountered issues")
-        sys.exit(1)
+        # Run database discrepancy investigation by default (as per review request)
+        tester.run_database_discrepancy_investigation()
