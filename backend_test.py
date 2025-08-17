@@ -1619,6 +1619,260 @@ class BackendTester:
             self.log_test("Database Cleanup", False, f"Exception: {str(e)}")
             return False
 
+    def test_database_discrepancy_investigation(self):
+        """Comprehensive investigation of database discrepancy - User reports 9 products but API returns 12"""
+        print("\n🔍 DATABASE DISCREPANCY INVESTIGATION")
+        print("=" * 80)
+        print("USER ISSUE: Database should have 9 products and 5 categories")
+        print("BACKEND REPORTS: 12 products and 6 categories")
+        print("INVESTIGATION: Check if backend is reading from correct database")
+        print("=" * 80)
+        
+        investigation_results = {
+            'database_connection': None,
+            'api_vs_database': None,
+            'product_analysis': None,
+            'category_analysis': None,
+            'caching_check': None,
+            'multiple_databases_check': None
+        }
+        
+        try:
+            # Step 1: Verify database connection and info
+            print("\n📊 STEP 1: DATABASE CONNECTION VERIFICATION")
+            print("-" * 50)
+            
+            db_info_response = self.session.get(f"{self.base_url}/database/info")
+            
+            if db_info_response.status_code == 200:
+                db_info = db_info_response.json()
+                db_name = db_info.get('database_name')
+                status = db_info.get('status')
+                collections = db_info.get('collections', {})
+                
+                print(f"✅ Database Connection Status: {status}")
+                print(f"✅ Database Name: {db_name}")
+                print(f"📊 Collections Info:")
+                print(f"   - Products: {collections.get('products', 0)}")
+                print(f"   - Categories: {collections.get('categories', 0)}")
+                print(f"   - Orders: {collections.get('orders', 0)}")
+                
+                investigation_results['database_connection'] = {
+                    'status': status,
+                    'database_name': db_name,
+                    'collections': collections
+                }
+                
+                if db_name != 'mock_test123':
+                    print(f"❌ CRITICAL: Expected database 'mock_test123' but connected to '{db_name}'")
+                    self.log_test("Database Connection Check", False, f"Wrong database: {db_name}")
+                    return investigation_results
+                else:
+                    print(f"✅ Confirmed: Connected to correct database 'mock_test123'")
+                    self.log_test("Database Connection Check", True, f"Connected to {db_name}")
+            else:
+                print(f"❌ Failed to get database info: HTTP {db_info_response.status_code}")
+                self.log_test("Database Connection Check", False, f"HTTP {db_info_response.status_code}")
+                return investigation_results
+            
+            # Step 2: Get actual API data and compare
+            print("\n📊 STEP 2: API vs DATABASE COMPARISON")
+            print("-" * 50)
+            
+            # Get products from API
+            products_response = self.session.get(f"{self.base_url}/products")
+            categories_response = self.session.get(f"{self.base_url}/categories")
+            
+            if products_response.status_code == 200 and categories_response.status_code == 200:
+                api_products = products_response.json()
+                api_categories = categories_response.json()
+                
+                api_product_count = len(api_products)
+                api_category_count = len(api_categories)
+                db_product_count = collections.get('products', 0)
+                db_category_count = collections.get('categories', 0)
+                
+                print(f"📊 API RETURNS:")
+                print(f"   - Products: {api_product_count}")
+                print(f"   - Categories: {api_category_count}")
+                print(f"📊 DATABASE INFO SHOWS:")
+                print(f"   - Products: {db_product_count}")
+                print(f"   - Categories: {db_category_count}")
+                
+                # Check for consistency
+                if api_product_count == db_product_count and api_category_count == db_category_count:
+                    print("✅ API and Database counts are CONSISTENT")
+                    print("❌ ISSUE: Both show more than user expects (9 products, 5 categories)")
+                else:
+                    print("❌ INCONSISTENCY: API and Database counts don't match!")
+                    print("   This suggests a caching or connection issue")
+                
+                investigation_results['api_vs_database'] = {
+                    'api_products': api_product_count,
+                    'api_categories': api_category_count,
+                    'db_products': db_product_count,
+                    'db_categories': db_category_count,
+                    'consistent': api_product_count == db_product_count and api_category_count == db_category_count
+                }
+                
+                self.log_test(
+                    "API vs Database Comparison", 
+                    True, 
+                    f"API: {api_product_count}P/{api_category_count}C, DB: {db_product_count}P/{db_category_count}C"
+                )
+            else:
+                print(f"❌ Failed to get API data: Products={products_response.status_code}, Categories={categories_response.status_code}")
+                self.log_test("API vs Database Comparison", False, "Failed to get API data")
+                return investigation_results
+            
+            # Step 3: Detailed product analysis
+            print("\n📊 STEP 3: DETAILED PRODUCT ANALYSIS")
+            print("-" * 50)
+            
+            print(f"🔍 ANALYZING {api_product_count} PRODUCTS:")
+            print("-" * 30)
+            
+            original_products = []  # Products with numbered IDs (likely seeded)
+            test_products = []      # Products with UUID IDs (created during testing)
+            
+            for i, product in enumerate(api_products, 1):
+                product_id = product.get('product_id', '')
+                product_name = product.get('name', 'Unknown')
+                product_price = product.get('price', 0)
+                created_at = product.get('created_at', 'Unknown')
+                
+                try:
+                    # Check if ID is numeric (original seeded data)
+                    numeric_id = int(product_id)
+                    original_products.append({
+                        'id': product_id,
+                        'name': product_name,
+                        'price': product_price,
+                        'created_at': created_at,
+                        'type': 'SEEDED'
+                    })
+                    print(f"   {i:2d}. SEEDED:  ID={product_id:>3} | {product_name:<35} | ${product_price:>6.2f}")
+                except ValueError:
+                    # UUID format (test products)
+                    test_products.append({
+                        'id': product_id,
+                        'name': product_name,
+                        'price': product_price,
+                        'created_at': created_at,
+                        'type': 'TEST'
+                    })
+                    print(f"   {i:2d}. TEST:    ID={product_id[:8]}... | {product_name:<35} | ${product_price:>6.2f}")
+            
+            print(f"\n📊 PRODUCT BREAKDOWN:")
+            print(f"   - Seeded Products (numbered IDs): {len(original_products)}")
+            print(f"   - Test Products (UUID IDs): {len(test_products)}")
+            print(f"   - Total Products: {len(original_products) + len(test_products)}")
+            
+            investigation_results['product_analysis'] = {
+                'total': api_product_count,
+                'seeded': len(original_products),
+                'test': len(test_products),
+                'seeded_products': original_products,
+                'test_products': test_products
+            }
+            
+            # Step 4: Category analysis
+            print("\n📊 STEP 4: DETAILED CATEGORY ANALYSIS")
+            print("-" * 50)
+            
+            print(f"🔍 ANALYZING {api_category_count} CATEGORIES:")
+            print("-" * 30)
+            
+            for i, category in enumerate(api_categories, 1):
+                category_id = category.get('category_id', category.get('id', 'Unknown'))
+                category_name = category.get('name', 'Unknown')
+                print(f"   {i:2d}. ID={category_id:>3} | {category_name}")
+            
+            investigation_results['category_analysis'] = {
+                'total': api_category_count,
+                'categories': api_categories
+            }
+            
+            # Step 5: Root cause analysis
+            print("\n🎯 STEP 5: ROOT CAUSE ANALYSIS")
+            print("-" * 50)
+            
+            print("🔍 INVESTIGATING WHY BACKEND REPORTS MORE THAN USER EXPECTS:")
+            print()
+            
+            user_expected_products = 9
+            user_expected_categories = 5
+            
+            if len(original_products) == 12:
+                print("❌ SEEDING ISSUE CONFIRMED:")
+                print(f"   - User expected: {user_expected_products} products")
+                print(f"   - Backend seeded: {len(original_products)} products")
+                print(f"   - Test products added: {len(test_products)} products")
+                print(f"   - Total in database: {api_product_count} products")
+                print()
+                print("💡 ROOT CAUSE:")
+                print("   1. Backend startup seeding logic triggered when database was empty")
+                print("   2. Seeded 12 products instead of preserving user's 9 products")
+                print("   3. Testing sessions added additional products")
+                print("   4. User's original data was overwritten/expanded by seeding")
+                
+                issue_type = "SEEDING_OVERWROTE_USER_DATA"
+            elif len(original_products) == 9:
+                print("✅ PRODUCT COUNT MATCHES USER EXPECTATION")
+                if len(test_products) > 0:
+                    print(f"⚠️  But {len(test_products)} test products were added during testing")
+                    issue_type = "TEST_PRODUCTS_CONTAMINATION"
+                else:
+                    print("✅ No test products found")
+                    issue_type = "NO_ISSUE_FOUND"
+            else:
+                print(f"⚠️  UNEXPECTED PRODUCT COUNT: {len(original_products)}")
+                print(f"   Expected: {user_expected_products} (user's data) or 12 (seeded data)")
+                issue_type = "UNEXPECTED_COUNT"
+            
+            if api_category_count == 6 and user_expected_categories == 5:
+                print(f"\n❌ CATEGORY ISSUE:")
+                print(f"   - User expected: {user_expected_categories} categories")
+                print(f"   - Backend has: {api_category_count} categories")
+                print("   - Likely caused by seeding adding extra category")
+            
+            # Step 6: Recommendations
+            print("\n💡 STEP 6: RECOMMENDATIONS")
+            print("-" * 50)
+            
+            if issue_type == "SEEDING_OVERWROTE_USER_DATA":
+                print("🎯 IMMEDIATE ACTIONS NEEDED:")
+                print("   1. Remove test products with UUID IDs")
+                print("   2. Investigate restoring user's original 9 products")
+                print("   3. Modify seeding logic to preserve existing user data")
+                print("   4. User wants NO seeding, only their original products")
+                
+                if len(test_products) > 0:
+                    print(f"\n🗑️  CLEANUP REQUIRED - Remove {len(test_products)} test products:")
+                    for product in test_products:
+                        print(f"      DELETE /api/admin/products/{product['id']} ({product['name']})")
+            elif issue_type == "TEST_PRODUCTS_CONTAMINATION":
+                print("🎯 CLEANUP NEEDED:")
+                print(f"   1. Remove {len(test_products)} test products")
+                print("   2. Verify user's 9 original products are intact")
+            else:
+                print("🎯 FURTHER INVESTIGATION NEEDED:")
+                print("   1. Verify user's original data requirements")
+                print("   2. Check if current data matches user expectations")
+            
+            self.log_test(
+                "Database Discrepancy Investigation", 
+                True, 
+                f"Found {api_product_count} products ({len(original_products)} seeded + {len(test_products)} test) vs user's expected 9. Issue: {issue_type}"
+            )
+            
+            return investigation_results
+            
+        except Exception as e:
+            print(f"❌ INVESTIGATION FAILED: {str(e)}")
+            self.log_test("Database Discrepancy Investigation", False, f"Exception: {str(e)}")
+            return investigation_results
+
     def run_database_discrepancy_investigation(self):
         """Run the comprehensive database discrepancy investigation"""
         print("=" * 80)
