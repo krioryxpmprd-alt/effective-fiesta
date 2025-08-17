@@ -226,31 +226,6 @@ async def get_uploaded_file(filename: str):
         raise HTTPException(status_code=404, detail="File not found")
 
 
-# File upload endpoint
-@api_router.post("/upload", response_model=FileUploadResponse)
-async def upload_file(file: UploadFile = File(...)):
-    """Upload pet photo for customization"""
-    if not file.content_type.startswith('image/'):
-        raise HTTPException(status_code=400, detail="File must be an image")
-    
-    # Generate unique filename
-    file_extension = file.filename.split('.')[-1] if '.' in file.filename else 'jpg'
-    unique_filename = f"{uuid.uuid4().hex}.{file_extension}"
-    file_path = UPLOAD_DIR / unique_filename
-    
-    # Save file
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    
-    # Return URL (in production, this would be a proper URL)
-    file_url = f"/uploads/{unique_filename}"
-    
-    return FileUploadResponse(
-        url=file_url,
-        filename=unique_filename
-    )
-
-
 # Order endpoints
 @api_router.post("/orders", response_model=Order)
 async def create_order(order_data: OrderCreate, db: Database = Depends(get_db)):
