@@ -399,28 +399,20 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup_event():
-    """Initialize database connection on startup"""
+    """Initialize database connection on startup - NO SEEDING"""
     try:
         db = get_database()
         
-        # Check if we can connect to the database
+        # Check database connection and log existing data
         products_count = await db.products.count_documents({})
         categories_count = await db.categories.count_documents({})
         
         logger.info(f"Connected to database 'mock_test123'")
-        logger.info(f"Found {products_count} products and {categories_count} categories in database")
+        logger.info(f"Using existing data: {products_count} products and {categories_count} categories")
+        logger.info("Seeding disabled - using user's existing database data only")
         
-        # Only seed if the database is completely empty (first time setup)
-        if products_count == 0 and categories_count == 0:
-            logger.info("Database is empty, seeding with initial data...")
-            # Seed categories
-            await db.seed_categories(MOCK_CATEGORIES)
-            # Seed products  
-            await db.seed_products(MOCK_PRODUCTS)
-            logger.info("Database seeded with initial data")
-        else:
-            logger.info("Using existing data from mock_test123 database")
-            
+        # NO SEEDING - Use only existing data from user's database
+        
     except Exception as e:
         logger.error(f"Error connecting to database: {e}")
 
