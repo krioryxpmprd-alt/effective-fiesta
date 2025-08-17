@@ -1434,6 +1434,223 @@ class BackendTester:
             print("❌ Investigation failed")
             return None
 
+    def cleanup_test_products(self):
+        """Clean up test products with UUID IDs as requested by user"""
+        print("\n🧹 DATABASE CLEANUP - REMOVING TEST PRODUCTS")
+        print("=" * 60)
+        print("Task: Remove 4 test products with UUID IDs (Custom Pet Bandana and Test Pet Shirt)")
+        print("Goal: Keep numbered products (IDs 1-12) and get from 16 products down to user's original data")
+        print("-" * 60)
+        
+        try:
+            # Step 1: Get current products and identify test products
+            response = self.session.get(f"{self.base_url}/products")
+            
+            if response.status_code != 200:
+                self.log_test(
+                    "Database Cleanup - Get Products", 
+                    False, 
+                    f"Failed to get products: HTTP {response.status_code}"
+                )
+                return False
+            
+            products = response.json()
+            initial_count = len(products)
+            
+            print(f"📊 Initial product count: {initial_count}")
+            
+            # Identify test products (UUID IDs)
+            test_products_to_delete = []
+            numbered_products = []
+            
+            for product in products:
+                product_id = product.get('product_id', '')
+                product_name = product.get('name', 'Unknown')
+                
+                try:
+                    # Try to convert to int - if successful, it's a numbered ID (keep)
+                    int(product_id)
+                    numbered_products.append({
+                        'id': product_id,
+                        'name': product_name
+                    })
+                except ValueError:
+                    # If conversion fails, it's a UUID (delete)
+                    test_products_to_delete.append({
+                        'id': product_id,
+                        'name': product_name
+                    })
+            
+            print(f"🟢 Products to KEEP (numbered IDs): {len(numbered_products)}")
+            for product in numbered_products:
+                print(f"   ✅ ID: {product['id']:>3} | {product['name']}")
+            
+            print(f"\n🔴 Products to DELETE (UUID IDs): {len(test_products_to_delete)}")
+            for product in test_products_to_delete:
+                print(f"   🗑️  ID: {product['id'][:8]}... | {product['name']}")
+            
+            if len(test_products_to_delete) == 0:
+                print("\n✅ No test products found to delete")
+                self.log_test(
+                    "Database Cleanup", 
+                    True, 
+                    "No test products with UUID IDs found - database is already clean"
+                )
+                return True
+            
+            # Step 2: Delete each test product
+            print(f"\n🗑️  DELETING {len(test_products_to_delete)} TEST PRODUCTS...")
+            print("-" * 40)
+            
+            deleted_count = 0
+            failed_deletions = []
+            
+            for product in test_products_to_delete:
+                product_id = product['id']
+                product_name = product['name']
+                
+                try:
+                    delete_response = self.session.delete(f"{self.base_url}/admin/products/{product_id}")
+                    
+                    if delete_response.status_code == 200:
+                        deleted_count += 1
+                        print(f"   ✅ DELETED: {product_name} (ID: {product_id[:8]}...)")
+                        self.log_test(
+                            f"Delete Product: {product_name}", 
+                            True, 
+                            f"Successfully deleted product with ID: {product_id[:8]}..."
+                        )
+                    else:
+                        failed_deletions.append({
+                            'product': product,
+                            'status_code': delete_response.status_code,
+                            'response': delete_response.text
+                        })
+                        print(f"   ❌ FAILED: {product_name} - HTTP {delete_response.status_code}")
+                        self.log_test(
+                            f"Delete Product: {product_name}", 
+                            False, 
+                            f"HTTP {delete_response.status_code}: {delete_response.text}"
+                        )
+                        
+                except Exception as e:
+                    failed_deletions.append({
+                        'product': product,
+                        'error': str(e)
+                    })
+                    print(f"   ❌ ERROR: {product_name} - {str(e)}")
+                    self.log_test(
+                        f"Delete Product: {product_name}", 
+                        False, 
+                        f"Exception: {str(e)}"
+                    )
+            
+            # Step 3: Verify cleanup results
+            print(f"\n📊 CLEANUP RESULTS:")
+            print(f"   Products to delete: {len(test_products_to_delete)}")
+            print(f"   Successfully deleted: {deleted_count}")
+            print(f"   Failed deletions: {len(failed_deletions)}")
+            
+            if failed_deletions:
+                print(f"\n❌ FAILED DELETIONS:")
+                for failure in failed_deletions:
+                    product = failure['product']
+                    if 'status_code' in failure:
+                        print(f"   - {product['name']}: HTTP {failure['status_code']}")
+                    else:
+                        print(f"   - {product['name']}: {failure['error']}")
+            
+            # Step 4: Get final product count
+            final_response = self.session.get(f"{self.base_url}/products")
+            
+            if final_response.status_code == 200:
+                final_products = final_response.json()
+                final_count = len(final_products)
+                
+                print(f"\n📊 FINAL RESULTS:")
+                print(f"   Initial products: {initial_count}")
+                print(f"   Final products: {final_count}")
+                print(f"   Products removed: {initial_count - final_count}")
+                
+                if deleted_count > 0:
+                    print(f"\n✅ CLEANUP SUCCESSFUL!")
+                    print(f"   Removed {deleted_count} test products")
+                    print(f"   Remaining {final_count} products (numbered IDs 1-{len(numbered_products)})")
+                    
+                    # Show remaining products for user to identify which 9 they want to keep
+                    print(f"\n📋 REMAINING PRODUCTS FOR USER REVIEW:")
+                    print("-" * 50)
+                    for i, product in enumerate(final_products, 1):
+                        product_id = product.get('product_id', '')
+                        product_name = product.get('name', 'Unknown')
+                        product_price = product.get('price', 0)
+                        print(f"   {i:2d}. ID: {product_id:>3} | {product_name:<35} | ${product_price:>6.2f}")
+                    
+                    print(f"\n🎯 NEXT STEPS:")
+                    print(f"   User can now identify which specific {min(9, final_count)} products to keep")
+                    print(f"   Current count: {final_count} products")
+                    print(f"   Target count: 9 products (user's original data)")
+                    
+                    self.log_test(
+                        "Database Cleanup Complete", 
+                        True, 
+                        f"Successfully removed {deleted_count} test products. Database now has {final_count} products (down from {initial_count})"
+                    )
+                    
+                    return True
+                else:
+                    print(f"\n⚠️  NO PRODUCTS WERE DELETED")
+                    self.log_test(
+                        "Database Cleanup", 
+                        False, 
+                        "No products were successfully deleted despite identifying test products"
+                    )
+                    return False
+            else:
+                print(f"\n❌ Failed to get final product count: HTTP {final_response.status_code}")
+                self.log_test(
+                    "Database Cleanup - Final Count", 
+                    False, 
+                    f"Failed to verify final product count: HTTP {final_response.status_code}"
+                )
+                return False
+                
+        except Exception as e:
+            self.log_test("Database Cleanup", False, f"Exception: {str(e)}")
+            return False
+
+    def run_database_cleanup(self):
+        """Run the database cleanup as requested by user"""
+        print("=" * 80)
+        print("DATABASE CLEANUP REQUEST")
+        print("=" * 80)
+        print("User Request:")
+        print("1. DELETE the 4 test products with UUID IDs (Custom Pet Bandana and Test Pet Shirt)")
+        print("2. Keep the numbered products (IDs 1-12) for now")
+        print("3. After cleanup, show remaining products so user can identify which 9 they want")
+        print("4. Goal: Get from current 16 products down to user's original 9 products")
+        print("=" * 80)
+        print()
+        
+        # Run the cleanup
+        cleanup_result = self.cleanup_test_products()
+        
+        if cleanup_result:
+            print("\n" + "=" * 80)
+            print("CLEANUP COMPLETED SUCCESSFULLY")
+            print("=" * 80)
+            print("✅ Test products with UUID IDs have been removed")
+            print("✅ Numbered products (user's data) have been preserved")
+            print("✅ User can now review remaining products and identify final 9 to keep")
+        else:
+            print("\n" + "=" * 80)
+            print("CLEANUP ENCOUNTERED ISSUES")
+            print("=" * 80)
+            print("❌ Some products may not have been deleted")
+            print("❌ Please check the detailed logs above")
+        
+        return cleanup_result
+
 if __name__ == "__main__":
     tester = BackendTester()
     
