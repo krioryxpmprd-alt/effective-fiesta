@@ -36,7 +36,6 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
     zipCode: '',
     country: 'US'
   });
-  });
 
   const navigate = useNavigate();
   const { toast } = useToast();
