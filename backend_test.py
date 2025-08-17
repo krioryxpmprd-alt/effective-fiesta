@@ -4927,9 +4927,11 @@ if __name__ == "__main__":
             tester.run_gmail_smtp_tests()
         elif test_type == "admin_removal":
             tester.run_admin_panel_removal_tests()
+        elif test_type == "image_upload":
+            tester.run_image_upload_tests()
         else:
             print(f"Unknown test type: {test_type}")
-            print("Available test types: fixes, analysis, investigation, cleanup, discrepancy, complete_cleanup, checkout_422, email, gmail, admin_removal")
+            print("Available test types: fixes, analysis, investigation, cleanup, discrepancy, complete_cleanup, checkout_422, email, gmail, admin_removal, image_upload")
     else:
         # Run functionality fixes tests by default for this review request
         tester.run_functionality_fixes_tests()
