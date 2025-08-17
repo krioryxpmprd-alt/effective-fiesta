@@ -181,12 +181,49 @@ async def delete_product(product_id: str, db: Database = Depends(get_db)):
     return {"message": f"Product {product_id} deleted successfully"}
 
 
-# Category endpoints
-@api_router.get("/categories", response_model=List[Category])
-async def get_categories(db: Database = Depends(get_db)):
-    """Get all product categories"""
-    categories = await db.get_categories()
-    return categories
+# File upload endpoint
+@api_router.post("/upload", response_model=FileUploadResponse)
+async def upload_file(file: UploadFile = File(...)):
+    """Upload a file and return the URL"""
+    try:
+        # Create uploads directory if it doesn't exist
+        upload_dir = "uploads"
+        os.makedirs(upload_dir, exist_ok=True)
+        
+        # Generate unique filename
+        file_extension = os.path.splitext(file.filename)[1] if file.filename else '.jpg'
+        unique_filename = f"{uuid.uuid4()}{file_extension}"
+        file_path = os.path.join(upload_dir, unique_filename)
+        
+        # Save file
+        with open(file_path, "wb") as buffer:
+            content = await file.read()
+            buffer.write(content)
+        
+        # Return URL (relative to backend)
+        file_url = f"/uploads/{unique_filename}"
+        
+        logger.info(f"File uploaded successfully: {file_url}")
+        
+        return FileUploadResponse(
+            url=file_url,
+            filename=unique_filename
+        )
+        
+    except Exception as e:
+        logger.error(f"Error uploading file: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to upload file: {str(e)}")
+
+
+# Static file serving for uploads
+@api_router.get("/uploads/{filename}")
+async def get_uploaded_file(filename: str):
+    """Serve uploaded files"""
+    file_path = os.path.join("uploads", filename)
+    if os.path.exists(file_path):
+        return FileResponse(file_path)
+    else:
+        raise HTTPException(status_code=404, detail="File not found")
 
 
 # File upload endpoint
