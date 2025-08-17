@@ -4298,7 +4298,8 @@ class BackendTester:
                     "shipping": 4.99,
                     "discount": 0.0,
                     "total": 26.58
-                }
+                },
+                "origin_url": "https://85e6d0cf-c919-4999-92ee-9d1ec9d1f567.preview.emergentagent.com"
             }
             
             order_response = self.session.post(
