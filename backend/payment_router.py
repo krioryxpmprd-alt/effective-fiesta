@@ -1,11 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
 from models import CheckoutRequest, PaymentStatus
 from database import get_database, Database
-from emergentintegrations.payments.stripe.checkout import (
-    create_checkout_session,
-    get_session_details,
-    verify_session_status
-)
+from emergentintegrations.payments.stripe.checkout import StripeCheckout
 from email_service import email_service
 import logging
 import os
@@ -41,6 +37,9 @@ async def create_checkout(
         order = await db.create_order(request.order_data)
         logger.info(f"Created order {order.id} in database")
 
+        # Initialize Stripe checkout
+        stripe_checkout = StripeCheckout(api_key=stripe_key)
+
         # Prepare line items for Stripe
         line_items = []
         for item in request.order_data.items:
@@ -56,16 +55,20 @@ async def create_checkout(
                 "quantity": item.quantity
             })
 
-        # Create Stripe checkout session
-        checkout_session = create_checkout_session(
+        # Create checkout session request
+        from emergentintegrations.payments.stripe.checkout import CheckoutSessionRequest
+        
+        checkout_request = CheckoutSessionRequest(
             line_items=line_items,
             success_url=f"{request.origin_url}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{request.origin_url}/checkout/cancel",
-            api_key=stripe_key,
             metadata={"order_id": str(order.id)}
         )
 
-        logger.info(f"Created Stripe checkout session {checkout_session['id']} for order {order.id}")
+        # Create the session
+        checkout_response = stripe_checkout.create_session(checkout_request)
+        
+        logger.info(f"Created Stripe checkout session {checkout_response.session_id} for order {order.id}")
 
         # Add email notification to background tasks
         # Convert order to dict for email service
@@ -74,8 +77,8 @@ async def create_checkout(
         background_tasks.add_task(send_order_email_notification, order_dict)
 
         return {
-            "session_id": checkout_session["id"],
-            "url": checkout_session["url"],
+            "session_id": checkout_response.session_id,
+            "url": checkout_response.url,
             "order_id": str(order.id)
         }
 
@@ -92,19 +95,25 @@ async def get_payment_status(session_id: str, db: Database = Depends(get_databas
         if not stripe_key:
             raise HTTPException(status_code=500, detail="Stripe API key not configured")
 
-        # Get session details from Stripe
-        session_details = get_session_details(session_id, stripe_key)
+        # Initialize Stripe checkout
+        stripe_checkout = StripeCheckout(api_key=stripe_key)
         
-        if not session_details:
+        # Get session status
+        status_response = stripe_checkout.get_session_status(session_id)
+        
+        if not status_response:
             raise HTTPException(status_code=404, detail="Session not found")
 
-        # Get order from metadata
-        order_id = session_details.get('metadata', {}).get('order_id')
+        # Get order from metadata (we'll need to implement this in the StripeCheckout class)
+        # For now, we'll extract order_id from the session metadata
+        order_id = None
+        if hasattr(status_response, 'metadata') and status_response.metadata:
+            order_id = status_response.metadata.get('order_id')
         
-        status = session_details.get('payment_status', 'unknown')
+        status = status_response.status if hasattr(status_response, 'status') else 'unknown'
         
         # Update order status if payment completed
-        if status == 'paid' and order_id:
+        if status == 'complete' and order_id:  # Stripe uses 'complete' not 'paid'
             try:
                 await db.update_order_status(order_id, 'paid')
                 logger.info(f"Updated order {order_id} status to paid")
@@ -122,7 +131,7 @@ async def get_payment_status(session_id: str, db: Database = Depends(get_databas
 
         return PaymentStatus(
             session_id=session_id,
-            status=status,
+            status='paid' if status == 'complete' else status,  # Convert Stripe 'complete' to 'paid'
             order_id=order_id
         )
 
