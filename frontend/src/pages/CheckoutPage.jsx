@@ -34,20 +34,8 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
     city: '',
     state: '',
     zipCode: '',
-    country: 'US',
-    
-    // Payment Information
-    cardNumber: '',
-    expiryDate: '',
-    cvv: '',
-    cardName: '',
-    
-    // Billing
-    sameAsShipping: true,
-    billingAddress: '',
-    billingCity: '',
-    billingState: '',
-    billingZipCode: ''
+    country: 'US'
+  });
   });
 
   const navigate = useNavigate();
