@@ -321,7 +321,7 @@ const CheckoutPage = ({ cartItemCount, setCartItemCount }) => {
             )}
           </div>
 
-          {/* Order Summary */}}
+          {/* Order Summary */}
           <div>
             <Card className="sticky top-8">
               <CardHeader>
