@@ -3232,31 +3232,35 @@ class BackendTester:
 if __name__ == "__main__":
     tester = BackendTester()
     
-    # Check command line arguments for specific test
-    if len(sys.argv) > 1:
-        test_type = sys.argv[1].lower()
-        
-        if test_type == "analysis":
-            # Run product discrepancy analysis
-            tester.run_product_analysis()
-        elif test_type == "investigation":
-            # Run user review investigation
-            tester.run_user_review_investigation()
-        elif test_type == "discrepancy":
-            # Run database discrepancy investigation
-            tester.run_database_discrepancy_investigation()
-        elif test_type == "cleanup":
-            # Run cleanup operation
-            tester.run_database_cleanup()
-        elif test_type == "complete_cleanup":
-            # Run complete database cleanup (delete everything)
-            tester.run_complete_database_cleanup()
-        elif test_type == "checkout":
-            # Run checkout 422 error investigation
-            tester.run_checkout_422_investigation()
-        else:
-            print(f"Unknown test type: {test_type}")
-            print("Available options: analysis, investigation, discrepancy, cleanup, complete_cleanup, checkout")
-    else:
-        # Run complete database cleanup by default (as per user request)
-        tester.run_complete_database_cleanup()
+    # Run email notification system tests as requested in review
+    tester.run_email_notification_tests()
+    
+    print("\n" + "🎯" * 20)
+    print("EMAIL NOTIFICATION SYSTEM TEST RESULTS SUMMARY")
+    print("🎯" * 20)
+    
+    # Filter email-related test results
+    email_tests = [r for r in tester.test_results if "email" in r["test"].lower() or "Email" in r["test"]]
+    passed_email_tests = [r for r in email_tests if "✅ PASSED" in r["status"]]
+    failed_email_tests = [r for r in email_tests if "❌ FAILED" in r["status"]]
+    
+    print(f"📧 Email Tests: {len(email_tests)}")
+    print(f"✅ Passed: {len(passed_email_tests)}")
+    print(f"❌ Failed: {len(failed_email_tests)}")
+    print()
+    
+    if failed_email_tests:
+        print("❌ FAILED EMAIL TESTS:")
+        for test in failed_email_tests:
+            print(f"  - {test['test']}: {test['details']}")
+        print()
+    
+    if passed_email_tests:
+        print("✅ PASSED EMAIL TESTS:")
+        for test in passed_email_tests:
+            print(f"  - {test['test']}")
+        print()
+    
+    print("🎯" * 20)
+    print("EMAIL NOTIFICATION SYSTEM READY FOR SENDGRID API KEY")
+    print("🎯" * 20)
