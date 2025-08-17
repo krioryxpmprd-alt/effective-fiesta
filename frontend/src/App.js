@@ -10,7 +10,6 @@ import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
 import WishlistPage from "./pages/WishlistPage";
-import AdminPanel from "./pages/AdminPanel";
 
 function App() {
   const [searchQuery, setSearchQuery] = useState('');
