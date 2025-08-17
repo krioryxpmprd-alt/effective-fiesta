@@ -1037,18 +1037,22 @@ class BackendTester:
     def run_all_tests(self):
         """Run all API tests"""
         print("=" * 60)
-        print("BACKEND API TESTING - PRODUCTS & DATABASE VERIFICATION")
+        print("BACKEND API TESTING - DATABASE CONFIGURATION VERIFICATION")
         print("=" * 60)
         print(f"Testing backend URL: {self.base_url}")
         print()
         
-        # Run core API tests first
-        print("🔍 CORE API TESTS")
+        # Run the specific database verification test first (as requested in review)
+        print("🎯 DATABASE CONFIGURATION VERIFICATION")
+        print("-" * 50)
+        self.test_mock_test123_database_verification()
+        
+        # Run core API tests
+        print("\n🔍 CORE API TESTS")
         print("-" * 30)
         self.test_basic_products_endpoint()
         self.test_categories_endpoint()
         self.test_individual_product_retrieval()
-        self.test_database_seeding_verification()
         
         print("\n🔧 ADMIN FUNCTIONALITY TESTS")
         print("-" * 30)
