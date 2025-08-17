@@ -138,6 +138,48 @@ class BackendTester:
             self.log_test("Admin Create Product", False, f"Exception: {str(e)}")
             return None
 
+    def test_database_info_endpoint(self):
+        """Test the /api/database/info endpoint to verify database configuration"""
+        try:
+            response = self.session.get(f"{self.base_url}/database/info")
+            
+            if response.status_code == 200:
+                db_info = response.json()
+                
+                # Check if we have the expected database name
+                db_name = db_info.get('database_name')
+                status = db_info.get('status')
+                collections = db_info.get('collections', {})
+                
+                if db_name == 'mock_test123' and status == 'connected':
+                    products_count = collections.get('products', 0)
+                    categories_count = collections.get('categories', 0)
+                    orders_count = collections.get('orders', 0)
+                    
+                    self.log_test(
+                        "Database Info Endpoint", 
+                        True, 
+                        f"Connected to database '{db_name}' with {products_count} products, {categories_count} categories, {orders_count} orders"
+                    )
+                    return db_info
+                else:
+                    self.log_test(
+                        "Database Info Endpoint", 
+                        False, 
+                        f"Expected database 'mock_test123' but got '{db_name}' with status '{status}'"
+                    )
+                    return None
+            else:
+                self.log_test(
+                    "Database Info Endpoint", 
+                    False, 
+                    f"HTTP {response.status_code}: {response.text}"
+                )
+                return None
+        except Exception as e:
+            self.log_test("Database Info Endpoint", False, f"Exception: {str(e)}")
+            return None
+
     def test_database_seeding_verification(self):
         """Test if database seeding is working by checking for expected products"""
         try:
@@ -184,6 +226,104 @@ class BackendTester:
         except Exception as e:
             self.log_test("Database Seeding Verification", False, f"Exception: {str(e)}")
             return False
+
+    def test_mock_test123_database_verification(self):
+        """Comprehensive test to verify we're using the mock_test123 database"""
+        print("\n🎯 MOCK_TEST123 DATABASE VERIFICATION")
+        print("-" * 50)
+        
+        # Step 1: Test database info endpoint
+        db_info = self.test_database_info_endpoint()
+        if not db_info:
+            return False
+        
+        # Step 2: Verify products are from mock_test123 database
+        try:
+            products_response = self.session.get(f"{self.base_url}/products")
+            if products_response.status_code == 200:
+                products = products_response.json()
+                products_count = len(products)
+                
+                # Check if product count matches database info
+                expected_count = db_info.get('collections', {}).get('products', 0)
+                if products_count == expected_count:
+                    self.log_test(
+                        "Products from mock_test123 Database", 
+                        True, 
+                        f"Retrieved {products_count} products matching database info count"
+                    )
+                    print(f"✅ Products verification: {products_count} products from mock_test123")
+                else:
+                    self.log_test(
+                        "Products from mock_test123 Database", 
+                        False, 
+                        f"Product count mismatch: API returned {products_count}, database info shows {expected_count}"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "Products from mock_test123 Database", 
+                    False, 
+                    f"Failed to get products: HTTP {products_response.status_code}"
+                )
+                return False
+        except Exception as e:
+            self.log_test("Products from mock_test123 Database", False, f"Exception: {str(e)}")
+            return False
+        
+        # Step 3: Verify categories are from mock_test123 database
+        try:
+            categories_response = self.session.get(f"{self.base_url}/categories")
+            if categories_response.status_code == 200:
+                categories = categories_response.json()
+                categories_count = len(categories)
+                
+                # Check if category count matches database info
+                expected_count = db_info.get('collections', {}).get('categories', 0)
+                if categories_count == expected_count:
+                    self.log_test(
+                        "Categories from mock_test123 Database", 
+                        True, 
+                        f"Retrieved {categories_count} categories matching database info count"
+                    )
+                    print(f"✅ Categories verification: {categories_count} categories from mock_test123")
+                    
+                    # Show some category names for verification
+                    if categories:
+                        category_names = [cat.get('name', 'Unknown') for cat in categories[:3]]
+                        print(f"   Sample categories: {', '.join(category_names)}")
+                else:
+                    self.log_test(
+                        "Categories from mock_test123 Database", 
+                        False, 
+                        f"Category count mismatch: API returned {categories_count}, database info shows {expected_count}"
+                    )
+                    return False
+            else:
+                self.log_test(
+                    "Categories from mock_test123 Database", 
+                    False, 
+                    f"Failed to get categories: HTTP {categories_response.status_code}"
+                )
+                return False
+        except Exception as e:
+            self.log_test("Categories from mock_test123 Database", False, f"Exception: {str(e)}")
+            return False
+        
+        # Step 4: Final verification summary
+        print(f"🎉 Database configuration verification completed successfully!")
+        print(f"📊 Database: {db_info.get('database_name')}")
+        print(f"📊 Status: {db_info.get('status')}")
+        print(f"📊 Products: {products_count}")
+        print(f"📊 Categories: {categories_count}")
+        
+        self.log_test(
+            "Complete mock_test123 Database Verification", 
+            True, 
+            f"Successfully verified backend is using mock_test123 database with {products_count} products and {categories_count} categories"
+        )
+        
+        return True
 
     def test_individual_product_retrieval(self):
         """Test retrieving individual products by ID"""
