@@ -405,6 +405,21 @@ test_plan:
   test_all: false
   test_priority: "completed"
 
+  - task: "Database Configuration Verification"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Testing new database configuration to verify backend is using mock_test123 database. Testing GET /api/database/info, GET /api/products, GET /api/categories endpoints to confirm database name and data consistency."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED - Database configuration verification completed successfully. Backend is confirmed to be using 'mock_test123' database with proper connection status. Database info endpoint returns correct database name 'mock_test123' with 12 products, 6 categories, 0 orders. Products and categories endpoints return data consistent with database info counts. All database configuration tests passed (19/19 tests successful)."
+
 agent_communication:
   - agent: "testing"
     message: "Starting comprehensive e-commerce application testing. Will test all major features including homepage, product details, cart, checkout, and Stripe payment integration. Testing will be done using Playwright automation to verify UI functionality and API integration."
@@ -422,3 +437,5 @@ agent_communication:
     message: "BACKEND API VERIFICATION COMPLETED: Comprehensive testing of backend API endpoints completed successfully. ✅ Database seeding is working correctly - 12 products and 6 categories are properly stored and retrievable. ✅ GET /api/products returns all products correctly. ✅ GET /api/categories returns all 6 categories. ✅ POST /api/admin/products successfully creates new products (tested with 'Test Pet Shirt' - now 13 total products). ✅ Individual product retrieval works correctly. ✅ All search functionality works perfectly. The discrepancy between admin panel showing 0 products and database containing products suggests a frontend display issue, not a backend/database problem. Backend APIs are fully functional."
   - agent: "testing"
     message: "ADMIN API LIFECYCLE TESTING COMPLETED: Successfully demonstrated complete product lifecycle as requested in review. Created 'Custom Pet Bandana' product with all specified details (price: $15.99, original_price: $19.99, category: accessories, sizes: S/M/L, colors: Red/Blue/Black, features: Custom Text/Durable Material/Machine Washable). ✅ Product creation successful via POST /api/admin/products ✅ Product count increased from 15 to 16 products ✅ New product is fully searchable and discoverable ✅ Data persistence working perfectly ✅ All 16 backend tests passed. The admin API functionality is working flawlessly and ready for production use."
+  - agent: "testing"
+    message: "DATABASE CONFIGURATION VERIFICATION COMPLETED: Successfully verified backend is using the mock_test123 database as requested. ✅ GET /api/database/info confirms database name 'mock_test123' with connected status ✅ Database contains 12 products and 6 categories as expected ✅ GET /api/products returns 12 products from mock_test123 database ✅ GET /api/categories returns 6 categories from mock_test123 database ✅ All data counts are consistent between database info and API endpoints ✅ All 19 database configuration tests passed. The backend is successfully reading from the user's mock_test123 database instead of previous test data."
